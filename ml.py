@@ -34,12 +34,16 @@ def compare(rows):
     calibration=evaluate([(a,b,f[0],z) for a,b,f,z in train+valid+test])
     bytime={r['observed']:r['p'] for r in calibration}
     preds['walk_forward']=np.array([bytime[r[0]] for r in test])
+    frozen=[]
     for name,model in models.items():
         model.fit(x,y)
         vp=model.predict_proba(vx)[:,1]
         calibrator=LogisticRegression().fit(np.log(np.clip(vp,1e-6,1-1e-6)/np.clip(1-vp,1e-6,1)).reshape(-1,1),vy)
+        frozen.append((model,calibrator))
         tp=model.predict_proba(tx)[:,1]
         preds[name]=calibrator.predict_proba(np.log(np.clip(tp,1e-6,1-1e-6)/np.clip(1-tp,1e-6,1)).reshape(-1,1))[:,1]
+    import joblib
+    joblib.dump(dict(models=frozen,training_cutoff=max(r[1] for r in train+valid)), 'frozen_model.joblib')
     preds['ensemble']=(preds['logistic']+preds['boosted'])/2
     with open('predictions.json','w') as out:
         json.dump([dict(observed=a,settled=b,p=float(p),outcome=z) for (a,b,f,z),p in zip(test,preds['ensemble'])],out)
