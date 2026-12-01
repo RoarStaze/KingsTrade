@@ -1,0 +1,21 @@
+name: Real data forecast
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -v
+      - run: python collect.py
+      - run: python prices.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forecast-report
+          path: forecast_report.json
