@@ -41,6 +41,8 @@ def compare(rows):
         tp=model.predict_proba(tx)[:,1]
         preds[name]=calibrator.predict_proba(np.log(np.clip(tp,1e-6,1-1e-6)/np.clip(1-tp,1e-6,1)).reshape(-1,1))[:,1]
     preds['ensemble']=(preds['logistic']+preds['boosted'])/2
+    with open('predictions.json','w') as out:
+        json.dump([dict(observed=a,settled=b,p=float(p),outcome=z) for (a,b,f,z),p in zip(test,preds['ensemble'])],out)
     return dict(train=len(train),validation=len(valid),test=len(test),models={k:dict(brier=float(brier_score_loss(ty,p)),log_loss=float(log_loss(ty,p,labels=[0,1])),accuracy=float(np.mean((p>=.5)==ty))) for k,p in preds.items()},scope='Retrospective forecast comparison only; no PnL')
 
 def main():
