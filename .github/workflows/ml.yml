@@ -1,0 +1,22 @@
+name: ML comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - run: python collect.py
+      - run: python ml.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ml-report
+          path: ml_report.json
