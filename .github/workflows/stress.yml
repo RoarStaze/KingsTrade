@@ -1,0 +1,28 @@
+name: Profitability stress
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: historical-quotes
+          run-id: 46687233258
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: value-report
+          run-id: 46691064691
+          github-token: ${{ github.token }}
+      - run: python stress.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stress-report
+          path: stress_report.json
