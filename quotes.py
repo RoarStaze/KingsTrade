@@ -1,4 +1,18 @@
 import json,time
+from urllib.error import HTTPError
+
+def fetch_json(url):
+    for attempt in range(7):
+        try:
+            with urlopen(url,timeout=30) as response: return json.load(response)
+        except HTTPError as exc:
+            if exc.code != 429 or attempt == 6: raise
+            try: delay=float(exc.headers.get('Retry-After','0'))
+            except ValueError: delay=0
+            delay=max(delay,2**(attempt+1))
+            print(f'Rate limited; waiting {delay}s',flush=True)
+            time.sleep(delay)
+
 from datetime import datetime
 from urllib.request import urlopen
 from urllib.parse import urlencode
@@ -20,11 +34,11 @@ def main():
     for i in range(0,len(items),16):
         batch=items[i:i+16]; times=dict((ticker,t) for t,ticker in batch)
         q=urlencode(dict(market_tickers=','.join(times),start_ts=batch[0][0]-60,end_ts=batch[-1][0],period_interval=1))
-        with urlopen('https://external-api.kalshi.com/trade-api/v2/markets/candlesticks?'+q,timeout=30) as response: data=json.load(response)
+        data=fetch_json('https://external-api.kalshi.com/trade-api/v2/markets/candlesticks?'+q)
         for m in data['markets']:
             ticker=m['market_ticker']; observed=times[ticker]; quote=select(m['candlesticks'],observed)
             if quote: out.append(dict(ticker=ticker,observed=observed,**quote))
-        time.sleep(.3)
+        time.sleep(2)
     with open('quotes.json','w') as f: json.dump(out,f)
     print(json.dumps(dict(markets=len(items),matched=len(out),missing=len(items)-len(out),scope='Historical quote proxies; no verified fills or depth')))
     if not out: raise ValueError('No historical quotes')
