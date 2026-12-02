@@ -1,2 +1,3 @@
 
 {"event": "window", "version": "prospective-v1", "ticker": "KXBTC15M-26DEC020700-00", "target": 1796212320.0, "close": 1796212800.0, "time": 1796212344.4278343, "decision": {"p": 0.9832065510116115, "mid": 0.9815, "btc_move_bps": 0.7310964117911797, "kalshi_move": 0.0020000000000000018, "lookback": 6.004639148712158, "version": "prospective-v1", "time": 1796212321.5454807, "trade": null}, "checks": {}, "snapshot_count": 49, "snapshot_path": "observations/KXBTC15M-26DEC020700-00.json", "snapshot_sha256": "1296855592bfdf81c79109b332ea11bf98cb20adade3fac593c7a9614803f086"}
+{"event": "settlement", "ticker": "KXBTC15M-26DEC020700-00", "time": 1796212817.4273505, "settlement_ts": 1796212806.131523, "result": "yes"}

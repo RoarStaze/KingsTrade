@@ -1,11 +1,11 @@
 {
   "windows": 1,
-  "settled": 0,
+  "settled": 1,
   "decisions": 1,
   "proposed": 0,
-  "matched_scores": 0,
-  "model_brier": null,
-  "market_brier": null,
+  "matched_scores": 1,
+  "model_brier": 0.0002820199289256076,
+  "market_brier": 0.00034224999999999853,
   "scenarios": {
     "1": {
       "supported": 0,
