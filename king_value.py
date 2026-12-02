@@ -84,7 +84,7 @@ def calibration(rows,ps):
         out[k]=dict(penalty=max(0.,-ci['low']),markets=len(g),mean_error=ci['mean'],low=ci['low'],high=ci['high'],days=ci['days'])
     return out
 
-def scan(rows,ps,cal,slip,margin,limit):
+def scan(rows,ps,cal,slip,margin,limit,allowed=None):
     if len(rows)!=len(ps): raise ValueError('Prediction mismatch')
     balance=peak=2000.; drawdown=0.; available=-math.inf; used=set(); entries=[]; proposed=missing=rejected=0
     daily=defaultdict(float)
@@ -93,7 +93,7 @@ def scan(rows,ps,cal,slip,margin,limit):
         if r['ticker'] in used or r['observed']<=available: continue
         penalties=None if cal is None else {s:cal.get(bucket(r,p,s),{}).get('penalty') for s in ('yes','no')}
         t=entry(r,p,0.,balance,slip,margin,penalties)
-        if t is None: continue
+        if t is None or (allowed is not None and not allowed(t)): continue
         used.add(r['ticker']); proposed+=1
         # First qualified proposal only. No choosing a later, better price in hindsight.
         if limit:
@@ -122,7 +122,7 @@ def select(results):
         eligible.append((min(r['roi'] for r in s),min(r['pnl'] for r in s),name))
     return max(eligible)[2] if eligible else None
 
-def evaluate(rows,quotes,spot,archive_end,cutoff):
+def evaluate(rows,quotes,spot,archive_end,cutoff,segments=False):
     import numpy as np
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
@@ -174,10 +174,37 @@ def evaluate(rows,quotes,spot,archive_end,cutoff):
     for k in ('test','extension'):
         if k not in predictions: result[k]=None; continue
         result[k]=dict(selected=compact(scenarios(k,index[chosen])) if chosen else None,market=compact([scan(expanded[k],predictions[k]['market'],None,s,.01,l) for s in SLIPS for l in (False,True)]))
-    return dict(scope='King-inspired conditional EV; historical quote proxies only; no verified depth/fills; no promotion',coverage=coverage,policies=len(policies),calibration_buckets={k:{str(b):v for b,v in c.items()} for k,c in correction.items()},selected_policy=chosen,validation=validation,results=result)
+    report=dict(scope='King-inspired conditional EV; historical quote proxies only; no verified depth/fills; no promotion',coverage=coverage,policies=len(policies),calibration_buckets={k:{str(b):v for b,v in c.items()} for k,c in correction.items()},selected_policy=chosen,validation=validation,results=result)
+    if segments:
+        from king_segments import learn_segments,permits
+        segment_rules={}
+        segment_validation={}
+        segment_index={}
+        def segment_scenarios(part,name,margin,allowed):
+            rs=expanded[part]; ps=predictions[part][name]
+            return [scan(rs,ps,None,s,margin,l,allowed=lambda t:permits(allowed,t)) for s in SLIPS for l in (False,True)]
+        for name in correction:
+            for margin in MARGINS:
+                key=name+':segments:'+str(margin)
+                allowed=learn_segments(expanded['calibration'],predictions['calibration'][name],margin)
+                segment_rules[key]={str(k):v for k,v in allowed.items()}
+                segment_index[key]=(name,margin,allowed)
+                segment_validation[key]=dict(scenarios=compact(segment_scenarios('validation',name,margin,allowed)))
+        selected=select(segment_validation)
+        selected_results={}
+        for part in ('test','extension'):
+            if part not in predictions: selected_results[part]=None; continue
+            if selected:
+                name,margin,allowed=segment_index[selected]
+                selected_results[part]=compact(segment_scenarios(part,name,margin,allowed))
+            else:
+                selected_results[part]=dict(trades=0,pnl=0.,reason='No qualifying segmented policy')
+        report['segment_research']=dict(scope='Separate calibration-period segment allowlists; test never selects; exploratory not multiplicity-adjusted',policies=len(segment_index),rules=segment_rules,validation=segment_validation,selected_policy=selected,results=selected_results)
+    return report
 
 def main():
-    import joblib
+    import joblib,argparse
+    parser=argparse.ArgumentParser(); parser.add_argument('--segments',action='store_true'); args=parser.parse_args()
     with open('frozen_model.joblib','rb') as f:
         if hashlib.file_digest(f,'sha256').hexdigest()!=EXPECTED_MODEL: raise ValueError('Frozen digest mismatch')
     cutoff=joblib.load('frozen_model.joblib')['training_cutoff']
@@ -185,9 +212,13 @@ def main():
     archive_end=json.load(open('synchronized_report.json'))['archive_end']
     quotes=json.load(open('horizon_quotes.json'))
     spot=collect_spot(int(rows[0]['observed'])-3600,int(rows[-1]['observed'])+360)
-    report=evaluate(rows,quotes,spot,archive_end,cutoff)
+    report=evaluate(rows,quotes,spot,archive_end,cutoff,segments=args.segments)
     Path('king_value_report.json').write_text(json.dumps(report,indent=2,allow_nan=False))
     rank=sorted(report['validation'],key=lambda k:min(s['roi'] for s in report['validation'][k]['scenarios']),reverse=True)
     print(json.dumps(dict(scope=report['scope'],coverage=report['coverage'],policies=report['policies'],selected_policy=report['selected_policy'],calibration_bucket_counts={k:len(v) for k,v in report['calibration_buckets'].items()},validation_top=[dict(name=k,scenarios=[{n:s[n] for n in ('trades','pnl','roi','ci_low','missing','rejected')} for s in report['validation'][k]['scenarios']]) for k in rank[:5]],results=report['results']),allow_nan=False))
+
+    if args.segments:
+        s=report['segment_research']
+        print(json.dumps(dict(segment_research=dict(policies=s['policies'],selected_policy=s['selected_policy'],rules=s['rules'],validation={k:[{n:r[n] for n in ('trades','pnl','roi','ci_low','missing','rejected')} for r in v['scenarios']] for k,v in s['validation'].items()},results=s['results'])),allow_nan=False))
 
 if __name__=='__main__': main()
