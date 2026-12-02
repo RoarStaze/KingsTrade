@@ -13,4 +13,12 @@ Python 3.11+, SQLite, local dashboard. Reuse compatible KalshiEdge historical da
 - Report net P&L, drawdown, calibration, coverage and uncertainty.
 - Require prospective paper validation before considering live execution.
 
-Status: specification only; trading engine not implemented yet.
+Status: prospective paper research; real-money execution is not implemented.
+
+## Prospective paper research
+
+- [Cumulative paper report](https://github.com/RoarStaze/KingsTrade/blob/paper-state/PAPER_REPORT.md)
+- [Append-only paper journal](https://github.com/RoarStaze/KingsTrade/blob/paper-state/paper_journal.jsonl)
+- [Paper workflow](https://github.com/RoarStaze/KingsTrade/actions/workflows/paper.yml)
+
+The frozen model is pinned to the first prospective session. Scheduled sessions are bounded, best-effort GitHub Actions runs, not a guaranteed continuous feed. All trades are simulated. Disable the workflow in Actions to stop scheduling. State is public in this repository; do not add credentials or account data. The model artifact expires March 2, 2027; preserve or replace it only with a separately identified research cohort.
