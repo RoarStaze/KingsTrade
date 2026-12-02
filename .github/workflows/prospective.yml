@@ -1,0 +1,49 @@
+name: Prospective microstructure research
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Observation session duration in minutes (settlement grace additional)'
+        type: choice
+        options: ['15','30','60','105']
+        default: '30'
+permissions:
+  contents: write
+concurrency:
+  group: kings-prospective-session
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/checkout@v4
+        with:
+          ref: micro-state
+          path: micro-state
+      - name: Configure research checkpoint identity
+        run: |
+          git -C micro-state config user.name "github-actions[bot]"
+          git -C micro-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test -f micro-state/prospective.jsonl
+      - name: Record live public observations without orders
+        env:
+          SESSION_MINUTES: ${{ inputs.minutes }}
+        run: python prospective.py --minutes "$SESSION_MINUTES" --state-dir micro-state
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prospective-microstructure-report
+          path: |
+            micro-state/prospective.jsonl
+            micro-state/PROSPECTIVE_REPORT.json
+            prospective_session.json
+          retention-days: 90
