@@ -4,7 +4,7 @@
 
 - Starting bankroll: $2,000.00
 - Settled bankroll: $2,000.99
-- Net P&L: +$0.99
+- Net P&L: $+0.99
 - Settled trades: 3
 - Wins: 1
 - Fees on settled trades: $0.41
