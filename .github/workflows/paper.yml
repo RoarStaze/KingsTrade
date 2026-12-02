@@ -5,10 +5,12 @@ on:
       minutes:
         description: 'Observation session duration in minutes'
         type: choice
-        options: ['15','30','60']
-        default: '30'
+        options: ['15','30','60','105']
+        default: '60'
+  schedule:
+    - cron: '7 */2 * * *'
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: kings-paper-session
@@ -16,9 +18,11 @@ concurrency:
 jobs:
   paper:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 135
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -29,15 +33,27 @@ jobs:
           name: frozen-paper-model
           run-id: 46824984083
           github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          ref: paper-state
+          path: paper-state
+          persist-credentials: true
+      - name: Configure ledger checkpoint identity
+        run: |
+          git -C paper-state config user.name "github-actions[bot]"
+          git -C paper-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test -s paper-state/paper_journal.jsonl
       - name: Observe live markets without submitting orders
         env:
-          SESSION_MINUTES: ${{ inputs.minutes }}
+          SESSION_MINUTES: ${{ github.event_name == 'schedule' && '105' || inputs.minutes }}
+          PAPER_STATE_DIR: ${{ github.workspace }}/paper-state
         run: python paper.py --minutes "$SESSION_MINUTES"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: paper-session
           path: |
-            paper_journal.jsonl
+            paper-state/paper_journal.jsonl
+            paper-state/PAPER_REPORT.md
             paper_report.json
           retention-days: 90
