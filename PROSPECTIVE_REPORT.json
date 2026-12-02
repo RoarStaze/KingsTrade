@@ -1,0 +1,39 @@
+{
+  "windows": 1,
+  "settled": 0,
+  "decisions": 1,
+  "proposed": 0,
+  "matched_scores": 0,
+  "model_brier": null,
+  "market_brier": null,
+  "scenarios": {
+    "1": {
+      "supported": 0,
+      "rejected": 0,
+      "missing": 0,
+      "settled": 0,
+      "pnl": 0.0
+    },
+    "3": {
+      "supported": 0,
+      "rejected": 0,
+      "missing": 0,
+      "settled": 0,
+      "pnl": 0.0
+    },
+    "5": {
+      "supported": 0,
+      "rejected": 0,
+      "missing": 0,
+      "settled": 0,
+      "pnl": 0.0
+    },
+    "10": {
+      "supported": 0,
+      "rejected": 0,
+      "missing": 0,
+      "settled": 0,
+      "pnl": 0.0
+    }
+  }
+}
