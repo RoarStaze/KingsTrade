@@ -1,5 +1,7 @@
 """Milestone 24: synchronized candle-relative research, no live orders."""
-import math,json,time,hashlib
+import math,json,time,hashlib,os
+from pathlib import Path
+from sync_collection import batches,retrieve
 from collections import Counter
 from urllib.parse import urlencode
 from integrity import window,aligned_prices,probabilities,execution
@@ -137,19 +139,26 @@ def main():
     markets.sort(key=lambda r:r['observed'])
     if len(markets)<500: raise ValueError('Insufficient markets')
     windows={k:v for k,v in cached.items() if k in seen}
+    checkpoint=Path('sync_quote_checkpoint.json')
+    if checkpoint.exists():
+        for r in json.loads(checkpoint.read_text()):
+            k=(r['ticker'],r['observed'])
+            w={name:r[name] for name in ('early','target','next')}
+            t=k[1]
+            if k in seen and all(w[name]['ts']==t+offset for name,offset in [('early',-60),('target',0),('next',60)]):
+                windows[k]=w
+    rejected={}
     todo=[r for r in markets if (r['ticker'],r['observed']) not in windows]
-    for i in range(0,len(todo),16):
-        batch=todo[i:i+16]; times={r['ticker']:r['observed'] for r in batch}
-        q=urlencode(dict(market_tickers=','.join(times),start_ts=int(batch[0]['observed'])-120,end_ts=int(batch[-1]['observed'])+60,period_interval=1))
-        payload=fetch_json('https://external-api.kalshi.com/trade-api/v2/markets/candlesticks?'+q)
-        returned=set()
-        for m in payload['markets']:
-            ticker=m['market_ticker']
-            if ticker not in times or ticker in returned: raise ValueError('Unexpected or duplicate ticker')
-            returned.add(ticker); w=window(m['candlesticks'],times[ticker])
-            if w is not None: windows[(ticker,times[ticker])]=w
-        if i%160==0: print('Synchronized quote progress',i,len(todo),len(windows),flush=True)
-        time.sleep(2)
+    for i,batch in enumerate(batches(todo)):
+        good,bad=retrieve(batch,fetch_json,window)
+        windows.update(good); rejected.update(bad)
+        tmp=checkpoint.with_suffix('.tmp')
+        tmp.write_text(json.dumps([dict(ticker=k[0],observed=k[1],**v) for k,v in windows.items()],allow_nan=False))
+        os.replace(tmp,checkpoint)
+        if i%10==0: print('Synchronized quote progress',i,len(todo),len(windows),'rejected',len(rejected),flush=True)
+    with open('sync_quote_rejections.json','w') as f:
+        json.dump([dict(ticker=k[0],observed=k[1],reason=v) for k,v in rejected.items()],f,indent=2)
+    if len(windows)<.98*len(markets): raise ValueError('Quote coverage below 98%; refusing comparison')
     start=int(markets[0]['observed']//60)*60-3600; stop=int(markets[-1]['observed']); data={}
     for t in range(start,stop,60000):
         q=urlencode(dict(symbol='BTCUSDT',interval='1m',startTime=t*1000,endTime=min(t+60000,stop)*1000-1,limit=1000))
@@ -165,8 +174,10 @@ def main():
         x=vector(closed,t,r['strike'])
         if x is None: missing['btc_features']+=1; continue
         rows.append(dict(r,**w,x=x))
+    with open('synchronized_rows.json','w') as f: json.dump(rows,f,allow_nan=False)
+    if len(rows)<.98*len(markets): raise ValueError('Complete feature coverage below 98%; refusing comparison')
     report=evaluate(rows,frozen,archive_end)
-    report.update(eligible=len(markets),complete=len(rows),cached_windows=len(cached),excluded=dict(missing),archive_end=archive_end)
+    report.update(eligible=len(markets),complete=len(rows),cached_windows=len(cached),excluded=dict(missing),archive_end=archive_end,rejected_quote_requests=len(rejected))
     with open('synchronized_report.json','w') as f: json.dump(report,f,indent=2,allow_nan=False)
     with open('synchronized_rows.json','w') as f: json.dump(rows,f,allow_nan=False)
     print(json.dumps({k:v for k,v in report.items() if k!='corrected_previous'},allow_nan=False))
