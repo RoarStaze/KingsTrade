@@ -34,11 +34,25 @@ jobs:
           run-id: 46858471159
           github-token: ${{ github.token }}
       - run: python collect.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: sync_quote_checkpoint.json
+          key: sync-quotes-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            sync-quotes-v1-
       - run: python synchronized.py
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('sync_quote_checkpoint.json') != ''
+        with:
+          path: sync_quote_checkpoint.json
+          key: sync-quotes-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: synchronized-research-report
           path: |
             synchronized_report.json
             synchronized_rows.json
+            sync_quote_checkpoint.json
+            sync_quote_rejections.json
           retention-days: 90
