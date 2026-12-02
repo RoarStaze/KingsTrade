@@ -2,6 +2,7 @@
 import argparse, hashlib, json, math, os, time, subprocess
 from pathlib import Path
 from ledger import restore, dashboard
+from shadow import forecast as shadow_forecast, regime, markdown as shadow_markdown
 
 EXPECTED_MODEL='557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81'
 STATE=Path(os.environ.get('PAPER_STATE_DIR','.')).resolve()
@@ -64,9 +65,10 @@ def record(event):
         if os.environ.get('PAPER_STATE_DIR') and event['event']!='error':
             state=restore(events(),EXPECTED_MODEL)
             (STATE/'PAPER_REPORT.md').write_text(dashboard(state),encoding='utf-8')
+            (STATE/'SHADOW_REPORT.md').write_text(shadow_markdown(events()),encoding='utf-8')
             def git(*args):
                 subprocess.run(['git','-C',str(STATE),*args],check=True,timeout=60)
-            git('add','paper_journal.jsonl','PAPER_REPORT.md')
+            git('add','paper_journal.jsonl','PAPER_REPORT.md','SHADOW_REPORT.md')
             git('commit','-m','Paper checkpoint: '+event['event'])
             git('push','origin','HEAD:refs/heads/paper-state')
     except Exception as exc:
@@ -128,6 +130,12 @@ def main(minutes):
                 if q is None or not on_time(target,request,received): record(dict(event='skip',ticker=ticker,reason='late or invalid book')); continue
                 trade=None if any(r['trade'] for r in pending.values()) else candidate(p,q,balance)
                 row=dict(event='decision',ticker=ticker,close=close,target=target,request=request,time=received,p=p,mid=(q['yes'][0]+1-q['no'][0])/2,book=q,trade=trade,model_sha256=digest)
+                # Shadow predictions never enter the incumbent candidate function.
+                try:
+                    row['shadow']=shadow_forecast(events(),p,row['mid'],regime(x),asof=received)
+                    row['shadow_features']=dict(momentum_3m=x[3],momentum_5m=x[4],volatility_30m=x[2],volatility_5m=x[7],spread=q['yes'][0]+q['no'][0]-1,yes_bid_depth=q['no'][1],no_bid_depth=q['yes'][1],depth_imbalance=(q['no'][1]-q['yes'][1])/max(1,q['no'][1]+q['yes'][1]))
+                except (ValueError,KeyError,TypeError,ArithmeticError) as exc:
+                    row['shadow_error']=str(exc)
                 record(row); pending[ticker]=row
         except (OSError,ValueError,KeyError) as e: record(dict(event='error',stage='market',error=str(e)))
         time.sleep(2)
