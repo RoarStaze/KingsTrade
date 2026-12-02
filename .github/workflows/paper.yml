@@ -1,0 +1,43 @@
+name: Live paper research
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Observation session duration in minutes'
+        type: choice
+        options: ['15','30','60']
+        default: '30'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: kings-paper-session
+  cancel-in-progress: false
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-model
+          run-id: 46824984083
+          github-token: ${{ github.token }}
+      - name: Observe live markets without submitting orders
+        env:
+          SESSION_MINUTES: ${{ inputs.minutes }}
+        run: python paper.py --minutes "$SESSION_MINUTES"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-session
+          path: |
+            paper_journal.jsonl
+            paper_report.json
+          retention-days: 90
