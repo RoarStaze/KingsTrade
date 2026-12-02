@@ -1,0 +1,115 @@
+"""Public-data-only prospective paper research. Never submits orders."""
+import argparse, hashlib, json, math, os, time
+from decimal import Decimal, ROUND_CEILING
+from urllib.request import urlopen
+from urllib.parse import urlencode, quote
+
+BASE='https://external-api.kalshi.com/trade-api/v2'
+
+def book(payload):
+    try:
+        b=payload['orderbook_fp']
+        def best(side):
+            levels=[(float(p),float(q)) for p,q in b[side+'_dollars']]
+            if not levels or any(not math.isfinite(p) or not math.isfinite(q) or not 0<p<1 or q<=0 for p,q in levels): raise ValueError('bad level')
+            p,q=max(levels)
+            return round(1-p,4),math.floor(q)
+        yes,no=best('no'),best('yes')
+        if yes[0]+no[0]<1-1e-9: return None
+        return dict(yes=yes,no=no)
+    except (KeyError,TypeError,ValueError,OverflowError): return None
+
+def fee(n,p):
+    p=Decimal(str(p))
+    return float((Decimal(7)*n*p*(1-p)).to_integral_value(rounding=ROUND_CEILING)/100)
+
+def candidate(p,quotes,balance):
+    if not quotes or not math.isfinite(p) or not 0<=p<=1 or not math.isfinite(balance) or balance<=0: return None
+    candidates=[]
+    for side,prob in [('yes',p),('no',1-p)]:
+        ask,depth=quotes[side]; price=round(ask+.01,4)
+        if not 0<price<1: continue
+        unit=price+.07*price*(1-price); edge=prob-unit
+        if edge<.05: continue
+        budget=balance*min(.02,.25*edge/(1-unit))
+        for n in range(min(10,depth,math.floor(budget/unit)),0,-1):
+            f=fee(n,price); cost=n*price+f; net=prob-cost/n
+            if cost<=budget and net>=.05:
+                candidates.append(dict(side=side,quantity=n,price=price,fee=f,cost=cost,edge=net)); break
+    return max(candidates,key=lambda c:(c['edge'],c['side']),default=None)
+
+def on_time(target,request,received):
+    return target<=request<=received<=target+15 and received-request<=5
+
+def settle(trade,result):
+    if result not in ('yes','no'): raise ValueError('Unverified outcome')
+    return 0. if trade is None else trade['quantity']*int(trade['side']==result)-trade['cost']
+
+def get(url):
+    with urlopen(url,timeout=5) as response: return json.load(response)
+
+def record(event):
+    with open('paper_journal.jsonl','a',encoding='utf-8') as f:
+        f.write(json.dumps(event,allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
+    print(json.dumps(event,allow_nan=False),flush=True)
+
+def main(minutes):
+    import joblib, numpy as np
+    from ml import vector
+    from prices import timestamp
+    if os.path.exists('paper_journal.jsonl'): raise ValueError('Use a fresh session directory')
+    model_path='frozen_model.joblib'
+    with open(model_path,'rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+    frozen=joblib.load(model_path)
+    record(dict(event='start',time=time.time(),model_sha256=digest,training_cutoff=frozen['training_cutoff'],balance=2000,mode='paper',fee_multiplier=1,cap=10))
+    series=get(BASE+'/series/KXBTC15M')['series']
+    if series['fee_type']!='quadratic' or float(series['fee_multiplier'])!=1: raise ValueError('Fee assumption mismatch')
+    balance=peak=2000.; dd=0.; pending={}; seen=set(); scores=[]; trades=wins=0
+    end=time.time()+minutes*60
+    while time.time()<end+900:
+        now=time.time()
+        for ticker,r in list(pending.items()):
+            if now<r['close']: continue
+            try:
+                m=get(BASE+'/markets/'+quote(ticker,safe=''))['market']
+                if m['status'] not in ('settled','finalized') or not m.get('settlement_ts') or m['result'] not in ('yes','no'): continue
+                if not r['close']<=timestamp(m['settlement_ts'])<=time.time(): continue
+                y=int(m['result']=='yes'); pnl=settle(r['trade'],m['result']); balance+=pnl
+                if r['trade']: trades+=1; wins+=int(r['trade']['side']==m['result'])
+                peak=max(peak,balance); dd=max(dd,1-balance/peak)
+                scores.append(((r['p']-y)**2,(r['mid']-y)**2))
+                record(dict(event='settlement',ticker=ticker,time=time.time(),result=m['result'],pnl=pnl,balance=balance))
+                del pending[ticker]
+            except (OSError,ValueError,KeyError) as e: record(dict(event='error',stage='settlement',ticker=ticker,error=str(e)))
+        if now>=end:
+            if not pending: break
+            time.sleep(10); continue
+        try:
+            markets=get(BASE+'/markets?'+urlencode(dict(series_ticker='KXBTC15M',status='open',limit=100)))['markets']
+            for m in markets:
+                ticker=m['ticker']; close=timestamp(m['close_time']); target=close-480
+                if ticker in seen or not ticker.startswith('KXBTC15M-') or not target<=time.time()<=target+10 or target<=frozen['training_cutoff']: continue
+                seen.add(ticker)
+                if m.get('strike_type') not in ('greater','greater_or_equal') or not m.get('floor_strike'): record(dict(event='skip',ticker=ticker,reason='unknown strike')); continue
+                candles=get('https://data-api.binance.vision/api/v3/klines?'+urlencode(dict(symbol='BTCUSDT',interval='1m',endTime=int(target*1000)-1,limit=40)))
+                prices={int(k[0])//1000:float(k[4]) for k in candles if int(k[6])<target*1000}
+                x=vector(prices,target,float(m['floor_strike']))
+                if x is None: record(dict(event='skip',ticker=ticker,reason='missing features')); continue
+                ps=[]
+                for model,cal in frozen['models']:
+                    p=float(model.predict_proba([x])[0,1]); p=np.clip(p,1e-6,1-1e-6)
+                    ps.append(float(cal.predict_proba([[np.log(p/(1-p))]])[0,1]))
+                p=sum(ps)/len(ps)
+                request=time.time(); raw=get(BASE+'/markets/'+quote(ticker,safe='')+'/orderbook?depth=1'); received=time.time(); q=book(raw)
+                if q is None or not on_time(target,request,received): record(dict(event='skip',ticker=ticker,reason='late or invalid book')); continue
+                trade=None if any(r['trade'] for r in pending.values()) else candidate(p,q,balance)
+                row=dict(event='decision',ticker=ticker,close=close,target=target,request=request,time=received,p=p,mid=(q['yes'][0]+1-q['no'][0])/2,book=q,trade=trade,model_sha256=digest)
+                record(row); pending[ticker]=row
+        except (OSError,ValueError,KeyError) as e: record(dict(event='error',stage='market',error=str(e)))
+        time.sleep(2)
+    report=dict(mode='paper',starting_balance=2000,balance=balance,net_pnl=balance-2000,trades=trades,wins=wins,settled_predictions=len(scores),unsettled=list(pending),max_settled_drawdown=dd,model_brier=sum(x[0] for x in scores)/len(scores) if scores else None,market_brier=sum(x[1] for x in scores)/len(scores) if scores else None,model_sha256=digest)
+    record(dict(event='summary',**report))
+    with open('paper_report.json','w') as f: json.dump(report,f,indent=2)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(); parser.add_argument('--minutes',type=int,choices=(15,30,60),default=30); main(parser.parse_args().minutes)
