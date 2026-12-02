@@ -1,5 +1,14 @@
 """Public-data-only prospective paper research. Never submits orders."""
-import argparse, hashlib, json, math, os, time
+import argparse, hashlib, json, math, os, time, subprocess
+from pathlib import Path
+from ledger import restore, dashboard
+
+EXPECTED_MODEL='557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81'
+STATE=Path(os.environ.get('PAPER_STATE_DIR','.')).resolve()
+JOURNAL=STATE/'paper_journal.jsonl'
+
+def events():
+    return [json.loads(line) for line in JOURNAL.read_text(encoding='utf-8').splitlines() if line.strip()] if JOURNAL.exists() else []
 from decimal import Decimal, ROUND_CEILING
 from urllib.request import urlopen
 from urllib.parse import urlencode, quote
@@ -49,22 +58,37 @@ def get(url):
     with urlopen(url,timeout=5) as response: return json.load(response)
 
 def record(event):
-    with open('paper_journal.jsonl','a',encoding='utf-8') as f:
-        f.write(json.dumps(event,allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
+    try:
+        with JOURNAL.open('a',encoding='utf-8') as f:
+            f.write(json.dumps(event,allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
+        if os.environ.get('PAPER_STATE_DIR') and event['event']!='error':
+            state=restore(events(),EXPECTED_MODEL)
+            (STATE/'PAPER_REPORT.md').write_text(dashboard(state),encoding='utf-8')
+            def git(*args):
+                subprocess.run(['git','-C',str(STATE),*args],check=True,timeout=60)
+            git('add','paper_journal.jsonl','PAPER_REPORT.md')
+            git('commit','-m','Paper checkpoint: '+event['event'])
+            git('push','origin','HEAD:refs/heads/paper-state')
+    except Exception as exc:
+        raise RuntimeError('Paper checkpoint failed; stopping rather than losing state') from exc
     print(json.dumps(event,allow_nan=False),flush=True)
 
 def main(minutes):
     import joblib, numpy as np
     from ml import vector
     from prices import timestamp
-    if os.path.exists('paper_journal.jsonl'): raise ValueError('Use a fresh session directory')
+    if os.environ.get('PAPER_STATE_DIR') and not JOURNAL.exists(): raise ValueError('Missing durable journal; refusing to reset bankroll')
     model_path='frozen_model.joblib'
     with open(model_path,'rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+    if digest!=EXPECTED_MODEL: raise ValueError('Frozen model digest mismatch')
     frozen=joblib.load(model_path)
-    record(dict(event='start',time=time.time(),model_sha256=digest,training_cutoff=frozen['training_cutoff'],balance=2000,mode='paper',fee_multiplier=1,cap=10))
+    state=restore(events(),digest)
+    record(dict(event='start',time=time.time(),model_sha256=digest,training_cutoff=frozen['training_cutoff'],balance=state['balance'],mode='paper',fee_multiplier=1,cap=10))
     series=get(BASE+'/series/KXBTC15M')['series']
     if series['fee_type']!='quadratic' or float(series['fee_multiplier'])!=1: raise ValueError('Fee assumption mismatch')
-    balance=peak=2000.; dd=0.; pending={}; seen=set(); scores=[]; trades=wins=0
+    balance,peak,dd=state['balance'],state['peak'],state['dd']
+    pending,seen,scores=state['pending'],state['seen'],state['scores']
+    trades,wins=state['trades'],state['wins']
     end=time.time()+minutes*60
     while time.time()<end+900:
         now=time.time()
@@ -112,4 +136,4 @@ def main(minutes):
     with open('paper_report.json','w') as f: json.dump(report,f,indent=2)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(); parser.add_argument('--minutes',type=int,choices=(15,30,60),default=30); main(parser.parse_args().minutes)
+    parser=argparse.ArgumentParser(); parser.add_argument('--minutes',type=int,choices=(15,30,60,105),default=30); main(parser.parse_args().minutes)
