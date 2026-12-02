@@ -1,5 +1,5 @@
 """Prospective REST snapshot research. Public GET requests only; never submits orders."""
-import argparse,json,math,time,os,subprocess
+import argparse,json,math,time,os,subprocess,hashlib,re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote,urlencode
@@ -52,10 +52,7 @@ def depth_check(book,trade):
         total+=take*price; remaining-=take
         if remaining<=0: break
     if remaining>0: return None
-    # Conservative fee ceiling: charge the maximum quadratic fee at the limit interval.
-    # Per-contract rounded fee is an upper bound on split-fill fee rounding for whole contracts
-    # only if each contract is charged separately; fractional execution may cost more.
-    # Use the established simulated aggregate fee at 50 cents as a stress assumption.
+    # Maximum aggregate quadratic fee at 50 cents; split-fill rounding may exceed it.
     f=fee(int(quantity),.5)
     return dict(status='DEPTH_SUPPORTED',vwap=float(total/quantity),fee=f,cost=float(total)+f)
 
@@ -135,7 +132,7 @@ def observe(pool,m,end):
     # Poll the pre-deadline window plus enough time for delayed quote checks.
     while time.time()<=min(end,target+23):
         started=time.monotonic(); s=sample(pool,ticker); samples.append(s)
-        if not attempted and s['time']>=target:
+        if not attempted and s['timing']['kalshi']['request']>=target:
             attempted=True
             if s['paired'] and s['time']<=target+5 and s['book']['request']>=target:
                 prior=[x for x in samples[:-1] if x['paired'] and 5<=s['time']-x['time']<=12]
@@ -144,7 +141,9 @@ def observe(pool,m,end):
                     if f:
                         q=s['book']; quotes={'yes':(1-q['no'][0][0],math.floor(q['no'][0][1])),'no':(1-q['yes'][0][0],math.floor(q['yes'][0][1]))}
                         trade=candidate(f['p'],quotes,2000.)
-                        decision=dict(**f,time=time.time(),trade=trade)
+                        generated=time.time()
+                        if generated<=target+5:
+                            decision=dict(**f,time=generated,trade=trade)
         time.sleep(max(0,2-(time.monotonic()-started)))
     checks={}
     if decision and decision['trade']:
@@ -160,12 +159,23 @@ def main(minutes,state_dir):
     events=[json.loads(line) for line in journal.read_text().splitlines() if line.strip()]
     summarize(events)
     def record(e):
+        paths=['prospective.jsonl','PROSPECTIVE_REPORT.json']
+        if e['event']=='window':
+            if not re.fullmatch(r'KXBTC15M-[A-Za-z0-9-]+',e['ticker']): raise ValueError('Unsafe ticker')
+            raw=e.pop('samples')
+            path=Path('observations')/(e['ticker']+'.json')
+            (state/path).parent.mkdir(exist_ok=True)
+            payload=json.dumps(raw,allow_nan=False,separators=(',',':')).encode()
+            with (state/path).open('wb') as f:
+                f.write(payload); f.flush(); os.fsync(f.fileno())
+            e.update(snapshot_count=len(raw),snapshot_path=str(path),snapshot_sha256=hashlib.sha256(payload).hexdigest())
+            paths.append(str(path))
         with journal.open('a',encoding='utf-8') as f:
             f.write(json.dumps(e,allow_nan=False)+'\n'); f.flush(); os.fsync(f.fileno())
         events.append(e)
         report=summarize(events)
         (state/'PROSPECTIVE_REPORT.json').write_text(json.dumps(report,indent=2,allow_nan=False))
-        for args in [('add','prospective.jsonl','PROSPECTIVE_REPORT.json'),('commit','-m','Prospective '+e['event']+' '+e['ticker']),('push','origin','HEAD:refs/heads/micro-state')]:
+        for args in [('add',*paths),('commit','-m','Prospective '+e['event']+' '+e['ticker']),('push','origin','HEAD:refs/heads/micro-state')]:
             subprocess.run(['git','-C',str(state),*args],check=True,timeout=90)
         print(json.dumps({k:v for k,v in e.items() if k!='samples'},allow_nan=False),flush=True)
     series=get(BASE+'/series/KXBTC15M')['series']
