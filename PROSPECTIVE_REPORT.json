@@ -1,7 +1,7 @@
 {
-  "windows": 1,
+  "windows": 2,
   "settled": 1,
-  "decisions": 1,
+  "decisions": 2,
   "proposed": 0,
   "matched_scores": 1,
   "model_brier": 0.0002820199289256076,
