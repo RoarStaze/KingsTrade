@@ -74,7 +74,7 @@ def evaluate(rows,frozen):
         return dict(pnl=balance-2000,trades=trades,wins=wins,fees=fees,expected=ev,drawdown=dd)
     return dict(scope='Retrospective only; stale quote proxies, assumed depth and fills; reused historical data',train=len(tr),validation=len(va),test=len(te),test_start=te[0]['observed'],test_end=te[-1]['observed'],selected=best,strength=strength,validation_candidates=choices,metrics={k:score(te,v) for k,v in preds.items()},replay={k:{str(s):replay(v,s) for s in (.01,.03,.05)} for k,v in preds.items()})
 
-def main():
+def main(evaluator=evaluate,output='residual_report.json'):
     import time, joblib
     from urllib.parse import urlencode
     from quotes import fetch_json
@@ -100,8 +100,8 @@ def main():
     for r in joined:
         f=vector(data,r['observed'],r['strike'])
         if f is not None: rows.append(dict(r,x=f))
-    result=evaluate(rows,frozen); result.update(matched=len(joined),feature_rows=len(rows),quote_age_min=min(r['observed']-r['quote_ts'] for r in rows),quote_age_max=max(r['observed']-r['quote_ts'] for r in rows))
-    with open('residual_report.json','w') as f: json.dump(result,f,indent=2,allow_nan=False)
+    result=evaluator(rows,frozen); result.update(matched=len(joined),feature_rows=len(rows),quote_age_min=min(r['observed']-r['quote_ts'] for r in rows),quote_age_max=max(r['observed']-r['quote_ts'] for r in rows))
+    with open(output,'w') as f: json.dump(result,f,indent=2,allow_nan=False)
     print(json.dumps(result,allow_nan=False))
 
 if __name__=='__main__': main()
