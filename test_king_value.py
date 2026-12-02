@@ -6,7 +6,9 @@ def row(t,yes=.41,no=.61):
 
 class KingValueTests(unittest.TestCase):
     def test_high_confidence_is_not_value(self):
-        self.assertIsNone(entry(row(60,.95,.07),.90,0.,2000,.01,.01))
+        self.assertIsNone(entry(row(60,.95,.11),.90,0.,2000,.01,.01))
+    def test_expensive_yes_can_mean_cheap_no(self):
+        self.assertEqual(entry(row(60,.95,.07),.90,0.,2000,.01,.01)['side'],'no')
     def test_low_confidence_can_be_value(self):
         r=row(60,.25,.77)
         t=entry(r,.40,0.,2000,.01,.01)
