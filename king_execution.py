@@ -1,5 +1,5 @@
 """M35: targeted historical trade prints and one-second spot evidence. No orders."""
-import math,json,gzip,time,hashlib
+import math,json,gzip,time,hashlib,os
 from pathlib import Path
 from collections import Counter
 from statistics import mean
@@ -175,7 +175,60 @@ def summarize_markouts(events):
             out[str(d)]['win_rate_when_negative']=mean([e['won'] for e,m in vals if m['change']<0]) if any(m['change']<0 for e,m in vals) else None
     return out
 
-def evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff):
+class ResumeWindows:
+    """Stream complete records from an interrupted gzip journal in frozen event order."""
+    def __init__(self,path,keys):
+        self.path=Path(path) if path else None
+        self.rank={k:i for i,k in enumerate(keys)}
+        if len(self.rank)!=len(keys): raise ValueError('Duplicate frozen event key')
+        self.previous=-1; self.pending=None; self.file=None
+        self.reused=0; self.truncated=False
+
+    def __enter__(self):
+        if self.path is not None:
+            self.file=gzip.open(self.path,'rb')
+        return self
+
+    def __exit__(self,*args):
+        if self.file is not None: self.file.close()
+
+    def advance(self):
+        if self.file is None: return None
+        try:
+            line=self.file.readline()
+        except EOFError:
+            # A cancelled writer may not have emitted the gzip trailer.
+            # Recover only newline-terminated JSON records; refetch the rest.
+            self.truncated=True
+            return None
+        if not line: return None
+        if not line.endswith(b'\n'):
+            self.truncated=True
+            return None
+        r=json.loads(line)
+        k=(r['part'],r['ticker'],r['observed'])
+        if k not in self.rank or self.rank[k]<=self.previous:
+            raise ValueError('Foreign, duplicate or out-of-order resume event')
+        if not isinstance(r['seconds'],list) or not isinstance(r['trades'],list):
+            raise ValueError('Malformed resume window')
+        self.previous=self.rank[k]
+        return (k,r)
+
+    def take(self,key):
+        if key not in self.rank: raise ValueError('Unknown requested event')
+        if self.pending is None: self.pending=self.advance()
+        if self.pending is None: return None
+        k,r=self.pending
+        if self.rank[k]<self.rank[key]: raise ValueError('Unconsumed resume event')
+        if k!=key: return None
+        self.pending=None; self.reused+=1
+        return r
+
+    def finish(self):
+        if self.pending is not None or self.advance() is not None:
+            raise ValueError('Unconsumed resume record')
+
+def evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff,resume_path=None):
     train,val,test=grouped_splits(rows,archive_end,cutoff)
     boundary=train[int(.7*len(train))]['observed']-240
     parts={'fit':[r for r in train if r['settled']<boundary and r['observed']-240<boundary],
@@ -183,12 +236,13 @@ def evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff):
            'validation':val,'test':test,'extension':[r for r in rows if r['observed']>archive_end]}
     matched={}; all_events={}; coverage={}; diagnostics={}; days={}
     # Do not let fetch success, outcomes or post-decision observations change the frozen event universe.
-    with gzip.open('king_execution_windows.jsonl.gz','wt',encoding='utf-8') as journal:
+    keys=[(part,e['ticker'],e['observed']) for part in parts for e in prior['diagnostic'][part]['0.03']['records']]
+    with ResumeWindows(resume_path,keys) as cache, gzip.open('king_execution_windows.jsonl.gz','wt',encoding='utf-8') as journal:
         for part,rs in parts.items():
             lookup={r['ticker']:r for r in rs}; days[part]={int(r['observed']//86400) for r in rs}
             es=prior['diagnostic'][part]['0.03']['records']
             if len(es)!=prior['diagnostic'][part]['0.03']['markets'] or len({e['ticker'] for e in es})!=len(es): raise ValueError('Frozen event mismatch')
-            matched[part]=[]; all_events[part]=[]; marks=[]; errors=Counter()
+            matched[part]=[]; all_events[part]=[]; marks=[]; errors=Counter(); reused=fetched=0
             for i,e in enumerate(es):
                 r=lookup[e['ticker']]
                 t=int(e['observed'])
@@ -197,20 +251,26 @@ def evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff):
                 q=reconstruct(e,r['settled'],w['next'] if w else None)
                 if q['outcome']!=r['outcome']: raise ValueError('Frozen outcome mismatch')
                 all_events[part].append((e,None,q))
+                cached=cache.take((part,e['ticker'],e['observed']))
                 try:
-                    b=collect_seconds(t); k=collect_trades(e,trade_cutoff)
+                    if cached is None:
+                        b=collect_seconds(t); k=collect_trades(e,trade_cutoff); fetched+=1
+                    else:
+                        b=cached['seconds']; k=cached['trades']; reused+=1
                     f=pre_features(e,b,k); m=markouts(e,k)
                     marks.append((e,m))
-                    journal.write(json.dumps(dict(part=part,ticker=e['ticker'],observed=t,seconds=b,trades=k),allow_nan=False)+'\n')
+                    journal.write(json.dumps(dict(part=part,ticker=e['ticker'],observed=t,seconds=b,trades=k),allow_nan=False)+'\n'); journal.flush()
                     if f is None: errors['incomplete_pre_window']+=1
                     else: matched[part].append((e,f,q))
                 except (HTTPError,URLError,TimeoutError,ValueError,KeyError,TypeError) as exc:
                     errors[type(exc).__name__+':'+str(exc)[:160]]+=1
                     if isinstance(exc,HTTPError) and exc.code in (403,418,451):
                         raise RuntimeError('Public source inaccessible or rate banned; stop instead of retrying') from exc
-                if (i+1)%25==0: print(f'{part}: {i+1}/{len(es)} collected, {len(matched[part])} matched',flush=True); journal.flush()
-            coverage[part]=dict(events=len(es),matched=len(matched[part]),fraction=len(matched[part])/len(es) if es else 0.,errors=dict(errors))
+                if (i+1)%25==0 or i+1==len(es): print(f'{part}: {i+1}/{len(es)} processed, {len(matched[part])} matched, {reused} reused, {fetched} fetched',flush=True); journal.flush()
+            coverage[part]=dict(events=len(es),matched=len(matched[part]),fraction=len(matched[part])/len(es) if es else 0.,errors=dict(errors),reused=reused,fetched=fetched)
             diagnostics[part]=summarize_markouts(marks)
+        cache.finish()
+        resume=dict(reused=cache.reused,truncated_source=cache.truncated)
     models=fit_models(matched['fit'])
     covered=all(coverage[k]['fraction']>=.8 for k in ('fit','calibration','validation','test'))
     def scenarios(part,group,margin,stress=False,full=False):
@@ -231,7 +291,7 @@ def evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff):
                            selected=scenarios(part,*index[selected],True) if selected else dict(trades=0,pnl=0.,reason='No qualified policy'),
                            no_trade=dict(trades=0,pnl=0.))
     return dict(scope='Frozen M34 events; public historical prints and one-second spot bars; no verified orders or depth',
-                coverage=coverage,coverage_gate=covered,markouts=diagnostics,models=list(models),
+                coverage=coverage,coverage_gate=covered,markouts=diagnostics,models=list(models),resume=resume,
                 policies=len(index),selected_policy=selected,validation=validation,results=results)
 
 def main():
@@ -244,7 +304,7 @@ def main():
     quotes=json.load(open('horizon_quotes.json'))
     prior=json.load(open('m34-input/king_late_report.json'))
     trade_cutoff=timestamp(get(BASE+'/historical/cutoff')['trades_created_ts'])
-    report=evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff)
+    report=evaluate(prior,rows,quotes,archive_end,cutoff,trade_cutoff,resume_path=os.environ.get('KING_EXECUTION_RESUME') or None)
     Path('king_execution_report.json').write_text(json.dumps(report,indent=2,allow_nan=False))
     fields=('slip','screen','trades','pnl','roi','ci_low','missing','rejected')
     summary={k:v for k,v in report.items() if k!='validation'}
