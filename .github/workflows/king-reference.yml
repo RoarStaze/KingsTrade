@@ -1,0 +1,59 @@
+name: King settlement reference research
+on:
+  workflow_dispatch:
+    inputs:
+      horizon_run_id:
+        description: 'Completed multi-horizon workflow run ID'
+        required: true
+        default: '46887535112'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: synchronized-research-report
+          run-id: 46863989248
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-model
+          run-id: 46824984083
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-research-report
+          run-id: ${{ inputs.horizon_run_id }}
+          github-token: ${{ github.token }}
+          path: horizon-input
+      - name: Verify quote archive is present
+        run: |
+          test -s horizon-input/horizon_quotes.json
+          mv horizon-input/horizon_quotes.json horizon_quotes.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: king-inefficiency-research-report
+          run-id: 46994924927
+          github-token: ${{ github.token }}
+          path: m32-input
+      - run: python king_reference.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: king-reference-research-report
+          path: |
+            king_reference_report.json
+          retention-days: 90
