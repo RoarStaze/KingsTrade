@@ -7,7 +7,6 @@ from paper import fee
 from information import collect_spot
 from horizons import grouped_splits
 from king_reference import expand, probability, replace_signal
-from king_inefficiencies import first_triggers
 from king_value import scan, select
 from synchronized import midpoint
 from structural import paired_ci
@@ -19,7 +18,15 @@ MARGINS=(.01,.03,.05)
 SCENARIOS=((.01,'immediate'),(.01,'worst'),(.03,'immediate'),(.03,'worst'))
 
 def first_events(rows):
-    return first_triggers(rows,'late_disagreement')
+    # This frozen hypothesis depends only on the gap and time remaining.
+    # Do not require unrelated flow/volatility fields to evaluate it.
+    seen=set(); events=[]
+    for r in sorted(rows,key=lambda r:(r['observed'],r['ticker'])):
+        if r['ticker'] in seen: continue
+        gap=r['x'][0]-midpoint(r['target'])
+        if r['horizon']<=3 and abs(gap)>=.15:
+            events.append((r,'yes' if gap>0 else 'no')); seen.add(r['ticker'])
+    return events
 
 def oriented(r,side):
     m=midpoint(r['target']); p=r['x'][0]
