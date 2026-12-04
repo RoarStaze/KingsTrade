@@ -1,5 +1,7 @@
 name: King forward intelligence V2
 on:
+  schedule:
+    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       minutes:
@@ -14,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   observe:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 135
     steps:
@@ -36,8 +39,8 @@ jobs:
           test -f forward-v2-state/forward.jsonl
       - name: Collect live public market data without orders
         env:
-          SESSION_MINUTES: ${{ inputs.minutes }}
-        run: python -u king_forward_v2.py --minutes "$SESSION_MINUTES" --state-dir forward-v2-state
+          SESSION_MINUTES: ${{ github.event_name == 'schedule' && '105' || inputs.minutes }}
+        run: python -u king_forward_automation.py --minutes "$SESSION_MINUTES" --state-dir forward-v2-state --public --run "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -47,4 +50,7 @@ jobs:
             forward-v2-state/FORWARD_REPORT.json
             forward_v2_session.json
             forward_v2_preflight.json
+            forward-v2-state/FORWARD_AUTOMATION.json
+            forward-v2-state/FORWARD_PROGRESS.json
+            forward_automation_session.json
           retention-days: 90
