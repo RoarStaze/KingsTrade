@@ -1,0 +1,34 @@
+name: King data feed reliability
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kings-forward-v1
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/checkout@v4
+        with:
+          ref: forward-state
+          path: forward-state
+          persist-credentials: false
+      - name: Audit saved pilot and test current public feeds
+        run: python -u king_feedcheck.py --state-dir forward-state
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: king-feedcheck-research-report
+          path: king_feedcheck_report.json
+          retention-days: 90
