@@ -1,0 +1,49 @@
+name: King prospective market intelligence
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Collection duration in minutes; additional settlement grace'
+        type: choice
+        options: ['30','60','105']
+        default: '30'
+permissions:
+  contents: write
+concurrency:
+  group: kings-forward-v1
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/checkout@v4
+        with:
+          ref: forward-state
+          path: forward-state
+      - name: Configure checkpoint identity
+        run: |
+          git -C forward-state config user.name "github-actions[bot]"
+          git -C forward-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test -f forward-state/forward.jsonl
+      - name: Collect live public market data without orders
+        env:
+          SESSION_MINUTES: ${{ inputs.minutes }}
+        run: python -u king_forward.py --minutes "$SESSION_MINUTES" --state-dir forward-state
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: king-forward-research-report
+          path: |
+            forward-state/FORWARD_MANIFEST.json
+            forward-state/FORWARD_REPORT.json
+            forward_session.json
+          retention-days: 90
