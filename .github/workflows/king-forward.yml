@@ -34,6 +34,8 @@ jobs:
           git -C forward-state config user.name "github-actions[bot]"
           git -C forward-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           test -f forward-state/forward.jsonl
+      - name: Require healthy feeds before collection
+        run: python -u king_feedcheck.py --state-dir forward-state --require-ready
       - name: Collect live public market data without orders
         env:
           SESSION_MINUTES: ${{ inputs.minutes }}
@@ -46,4 +48,5 @@ jobs:
             forward-state/FORWARD_MANIFEST.json
             forward-state/FORWARD_REPORT.json
             forward_session.json
+            king_feedcheck_report.json
           retention-days: 90
