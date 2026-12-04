@@ -1,0 +1,80 @@
+name: King microstructure value research
+on:
+  workflow_dispatch:
+    inputs:
+      horizon_run_id:
+        description: 'Completed multi-horizon workflow run ID'
+        required: true
+        default: '46887535112'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: synchronized-research-report
+          run-id: 46863989248
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-model
+          run-id: 46824984083
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-research-report
+          run-id: ${{ inputs.horizon_run_id }}
+          github-token: ${{ github.token }}
+          path: horizon-input
+      - name: Verify quote archive is present
+        run: |
+          test -s horizon-input/horizon_quotes.json
+          mv horizon-input/horizon_quotes.json horizon_quotes.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: king-late-research-report
+          run-id: 47067604302
+          github-token: ${{ github.token }}
+          path: m34-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: king-dynamic-research-report
+          run-id: 47232642131
+          github-token: ${{ github.token }}
+          path: m36-input
+      - name: Verify completed M36 archive
+        run: |
+          test -s m36-input/king_dynamic_windows.jsonl.gz
+          test -s m36-input/king_dynamic_report.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: king-index-research-report
+          run-id: 47272680823
+          github-token: ${{ github.token }}
+          path: m38-input
+      - name: Verify independent USD archive
+        run: |
+          test -s m38-input/coinbase_usd_minutes.json
+          test -s m38-input/bitstamp_usd_minutes.json
+      - run: python -u king_microvalue.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: king-microvalue-research-report
+          path: |
+            king_microvalue_report.json
+          retention-days: 90
+          compression-level: 6
