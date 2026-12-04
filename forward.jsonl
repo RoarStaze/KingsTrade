@@ -1,1 +1,2 @@
 {"close":1796368500.0,"cohort":"pilot","decisions":{},"event":"window","paired_count":0,"sample_count":353,"snapshot_path":"forward_observations/KXBTC15M-26DEC040215-15.json.gz","snapshot_sha256":"02b44c87d1b6e0758946ae0d467b889cb2e7f3cfde066fc6e604a39f590fa8d3","strike":51391.74,"ticker":"KXBTC15M-26DEC040215-15","time":1796368471.272332,"version":"forward-v1"}
+{"event":"settlement","result":"no","settlement_ts":1796368504.087905,"ticker":"KXBTC15M-26DEC040215-15","time":1796368507.8306882}
