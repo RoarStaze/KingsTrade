@@ -1,0 +1,71 @@
+name: King independent USD value research
+on:
+  workflow_dispatch:
+    inputs:
+      horizon_run_id:
+        description: 'Completed multi-horizon workflow run ID'
+        required: true
+        default: '46887535112'
+      resume_run_id:
+        description: 'Optional previous M38 run with saved USD candle archives'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: synchronized-research-report
+          run-id: 46863989248
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-model
+          run-id: 46824984083
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-research-report
+          run-id: ${{ inputs.horizon_run_id }}
+          github-token: ${{ github.token }}
+          path: horizon-input
+      - name: Verify quote archive is present
+        run: |
+          test -s horizon-input/horizon_quotes.json
+          mv horizon-input/horizon_quotes.json horizon_quotes.json
+      - name: Recover previously collected USD candles
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: king-index-research-report
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
+          path: resume-input
+      - name: Set recovery path
+        if: inputs.resume_run_id != ''
+        run: echo "KING_INDEX_RESUME=resume-input" >> "$GITHUB_ENV"
+      - run: python -u king_index.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: king-index-research-report
+          path: |
+            king_index_report.json
+            coinbase_usd_minutes.json
+            bitstamp_usd_minutes.json
+          retention-days: 90
+          compression-level: 6
