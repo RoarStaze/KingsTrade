@@ -1,0 +1,17 @@
+name: M48 isolated development checks
+on:
+  push:
+    branches: ['research/forward-automation-m48']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
