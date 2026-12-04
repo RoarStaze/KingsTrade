@@ -1,0 +1,86 @@
+name: King dynamic entry research
+on:
+  workflow_dispatch:
+    inputs:
+      horizon_run_id:
+        description: 'Completed multi-horizon workflow run ID'
+        required: true
+        default: '46887535112'
+      resume_run_id:
+        description: 'Previous M36 run containing partial windows; blank uses only completed M35 archive'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install scikit-learn==1.6.1 numpy==2.2.6
+      - run: python -m unittest discover -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: synchronized-research-report
+          run-id: 46863989248
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: frozen-paper-model
+          run-id: 46824984083
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-research-report
+          run-id: ${{ inputs.horizon_run_id }}
+          github-token: ${{ github.token }}
+          path: horizon-input
+      - name: Verify quote archive is present
+        run: |
+          test -s horizon-input/horizon_quotes.json
+          mv horizon-input/horizon_quotes.json horizon_quotes.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: king-late-research-report
+          run-id: 47067604302
+          github-token: ${{ github.token }}
+          path: m34-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: king-execution-research-report
+          run-id: 47094454125
+          github-token: ${{ github.token }}
+          path: m35-input
+      - name: Verify M35 archive
+        run: test -s m35-input/king_execution_windows.jsonl.gz
+      - name: Recover previous M36 research windows
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: king-dynamic-research-report
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
+          path: resume-input
+      - name: Verify recovery archive
+        if: inputs.resume_run_id != ''
+        run: |
+          test -s resume-input/king_dynamic_windows.jsonl.gz
+          echo "KING_DYNAMIC_RESUME=resume-input/king_dynamic_windows.jsonl.gz" >> "$GITHUB_ENV"
+      - run: python -u king_dynamic.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: king-dynamic-research-report
+          path: |
+            king_dynamic_report.json
+            king_dynamic_windows.jsonl.gz
+          retention-days: 90
+          compression-level: 0
