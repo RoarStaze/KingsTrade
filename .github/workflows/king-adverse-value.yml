@@ -1,9 +1,6 @@
 name: King adverse selection value research
 on:
   workflow_dispatch:
-  push:
-    branches: ['research/adverse-value-m52']
-    paths: ['king_adverse_value.py','.github/workflows/king-adverse-value.yml']
 permissions:
   contents: read
   actions: read

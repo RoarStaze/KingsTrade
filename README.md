@@ -175,3 +175,8 @@ Run [King joint economic value research](https://github.com/RoarStaze/KingsTrade
 ## Execution evidence and adverse selection (milestone 51)
 
 See [M51 research notes](docs/research-m51.md) and [King execution evidence research](https://github.com/RoarStaze/KingsTrade/actions/workflows/king-execution-evidence.yml). The completed isolated research run 47457374545 reproduced M34 cost arithmetic and covered 671/671 archived windows. Fixed historical diagnostics only; no selected policy, promotion, or live orders.
+
+
+## Adverse selection-adjusted economic valuation (milestone 52)
+
+See [M52 research notes](docs/research-m52.md) and [King adverse selection value research](https://github.com/RoarStaze/KingsTrade/actions/workflows/king-adverse-value.yml). Verified research run 47477626337 reproduced M51 controls, covered 671/671 causal windows, fitted all 16 configurations and qualified 0/18 policies. No model promoted or live orders.
