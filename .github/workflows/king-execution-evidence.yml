@@ -1,6 +1,9 @@
 name: King execution evidence research
 on:
   workflow_dispatch:
+  push:
+    branches: ['research/execution-evidence-m51']
+    paths: ['king_execution_evidence.py','.github/workflows/king-execution-evidence.yml']
 permissions:
   contents: read
   actions: read

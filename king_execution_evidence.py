@@ -57,7 +57,7 @@ def audit_event(e,quote,trades,reserve):
     ask,limit=entry_prices(e)
     def cost(price):
         if price is None or not 0<price+reserve<1: return None
-        p=round(price+reserve,8)
+        p=round(price+reserve,4)
         return (N*p+fee(N,p))/N
     immediate=cost(ask); passive=cost(limit)
     # Reserve changes simulated cost, never the posted passive limit.
@@ -108,19 +108,24 @@ def evaluate(prior,quotes,windows,m50):
         parts[part]=rs
         for e in rs:
             k=(part,e['ticker'],e['observed'])
-            if k in keys or e['ticker'] in keys.values(): raise ValueError('Duplicate frozen market')
-            keys[k]=e['ticker']
+            if k in keys or any(e['ticker']==v['ticker'] for v in keys.values()): raise ValueError('Duplicate frozen market')
+            keys[k]=e
     archive={}
     for w in windows:
         k=(w['part'],w['ticker'],w['observed'])
         if k not in keys or k in archive: raise ValueError('Foreign or duplicate archived window')
-        archive[k]=w['trades']
+        e=keys[k]
+        q=quote_support(quotes.get(e['ticker'],[]),e['observed'])
+        archive[k]={reserve:audit_event(e,q,w['trades'],reserve) for reserve in RESERVES}
     results={}
     for part,rs in parts.items():
         cohorts={}
         for reserve in RESERVES:
-            events=[audit_event(e,quote_support(quotes.get(e['ticker'],[]),e['observed']),
-                        archive.get((part,e['ticker'],e['observed'])),reserve) for e in rs]
+            events=[]
+            for e in rs:
+                k=(part,e['ticker'],e['observed'])
+                if k in archive: events.append(archive[k][reserve])
+                else: events.append(audit_event(e,quote_support(quotes.get(e['ticker'],[]),e['observed']),None,reserve))
             # Same eligible proposals for every route: require both windows and valid costs.
             matched=[e for e in events if e['quote_window_known'] and e['print_window_known']
                      and e['immediate_cost'] is not None and e['passive_cost'] is not None]
