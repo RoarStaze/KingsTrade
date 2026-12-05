@@ -1,1 +1,1 @@
-{"active":"47468055536-1","sessions":[{"end":1796411692.6545274,"minutes":105,"run":"47406086442-1","start":1796411643.024707,"status":"FAILED"},{"minutes":105,"run":"47468055536-1","start":1796437918.7917607,"status":"RUNNING"}],"started":1796411643.024707,"version":1}
+{"active":null,"sessions":[{"end":1796411692.6545274,"minutes":105,"run":"47406086442-1","start":1796411643.024707,"status":"FAILED"},{"end":1796444267.2471635,"minutes":105,"run":"47468055536-1","start":1796437918.7917607,"status":"SUCCEEDED"}],"started":1796411643.024707,"version":1}
