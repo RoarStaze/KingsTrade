@@ -180,3 +180,8 @@ See [M51 research notes](docs/research-m51.md) and [King execution evidence rese
 ## Adverse selection-adjusted economic valuation (milestone 52)
 
 See [M52 research notes](docs/research-m52.md) and [King adverse selection value research](https://github.com/RoarStaze/KingsTrade/actions/workflows/king-adverse-value.yml). Verified research run 47477626337 reproduced M51 controls, covered 671/671 causal windows, fitted all 16 configurations and qualified 0/18 policies. No model promoted or live orders.
+
+
+## Market-implied value residual (milestone 53)
+
+See [M53 research notes](docs/research-m53.md) and [King market residual value research](https://github.com/RoarStaze/KingsTrade/actions/workflows/king-market-residual.yml). Archived experiment: run 47586760497. Historical research only; no live orders or automatic promotion.
