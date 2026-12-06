@@ -164,7 +164,7 @@ def options(rows,models,reserve,mode,route_mode):
         output.append(dict(ticker=r['ticker'],observed=r['observed'],settled=r['settled'],options=opts))
     return output
 
-def evaluate(prior,quotes,windows,rows,archive_end,cutoff,m51):
+def evaluate(prior,quotes,windows,rows,archive_end,cutoff,m51,research_hook=None):
     train,val,test=grouped_splits(rows,archive_end,cutoff)
     boundary=train[int(.7*len(train))]['observed']-240
     source={'fit':[r for r in train if r['settled']<boundary and r['observed']-240<boundary],
@@ -238,10 +238,11 @@ def evaluate(prior,quotes,windows,rows,archive_end,cutoff,m51):
             fixed_passive=report(part,'full','passive',.01,STRESS),
             selected=report(part,*idx[selected],STRESS) if selected else dict(trades=0,pnl=0.),
             no_trade=dict(trades=0,pnl=0.))
-    return dict(scope='Historical acquisition evidence only; no actual fills, reused cohort',coverage=coverage,
+    result=dict(scope='Historical acquisition evidence only; no actual fills, reused cohort',coverage=coverage,
         coverage_gate=covered,fit_cutoff=boundary,m51_baseline_reproduced=True,
         models={f'{m}:{r}:{s}':v is not None for (m,r,s),v in models.items()},
         policies=len(idx),qualified=len(eligible),selected_policy=selected,validation=validation,results=results)
+    return result if research_hook is None else research_hook(parts,models,result)
 
 def main():
     import joblib
