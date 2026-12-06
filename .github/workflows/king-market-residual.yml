@@ -1,9 +1,6 @@
 name: King market residual value research
 on:
   workflow_dispatch:
-  push:
-    branches: ['research/market-residual-m53']
-    paths: ['king_market_residual.py','king_adverse_value.py','.github/workflows/king-market-residual.yml']
 permissions:
   contents: read
   actions: read
