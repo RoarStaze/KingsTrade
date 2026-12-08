@@ -13,6 +13,6 @@
 - Model Brier: 0.21285
 - Market Brier: 0.18437
 - Maximum settled drawdown: 2.12%
-- Pending predictions: 0
+- Pending predictions: 1
 
 [Raw event journal](paper_journal.jsonl)
