@@ -1,14 +1,14 @@
 # Microstructure shadow research
 
 No effect on paper decisions.
-Paired settlements: 273 / 1,000
-Learned-model settlements: 73
+Paired settlements: 274 / 1,000
+Learned-model settlements: 74
 
 | Predictor | Brier |
 |---|---:|
-| frozen | 0.19705 |
-| market | 0.17750 |
-| weighted_mid_blend | 0.18451 |
-| micro | 0.18759 |
+| frozen | 0.19669 |
+| market | 0.17703 |
+| weighted_mid_blend | 0.18408 |
+| micro | 0.18702 |
 
 Research only. No automatic promotion.
