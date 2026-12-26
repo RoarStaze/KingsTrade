@@ -986,3 +986,12 @@
 {"event": "summary", "mode": "paper", "starting_balance": 2000, "balance": 1895.7499999999998, "net_pnl": -104.25000000000023, "trades": 166, "wins": 68, "settled_predictions": 422, "unsettled": [], "max_settled_drawdown": 0.07163375045970044, "model_brier": 0.17660207682070253, "market_brier": 0.1633962535545025, "model_sha256": "557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81"}
 {"event": "start", "time": 1798289491.3733914, "model_sha256": "557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81", "training_cutoff": 1795010404.610384, "balance": 1895.7499999999998, "mode": "paper", "fee_multiplier": 1, "cap": 10}
 {"event": "decision", "ticker": "KXBTC15M-26DEC260800-00", "close": 1798290000.0, "target": 1798289520.0, "request": 1798289521.9312947, "time": 1798289522.0785697, "p": 0.4107308481207854, "mid": 0.275, "book": {"yes": [0.28, 8165], "no": [0.73, 1479]}, "trade": {"side": "yes", "quantity": 10, "price": 0.29, "fee": 0.15, "cost": 3.05, "edge": 0.10573084812078543}, "model_sha256": "557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81", "shadow": {"version": "market-relative-v1", "regime": "normal", "fixed": 0.3428654240603927, "adaptive": 0.3385208853634143, "weight": 0.4679915158777152, "training_count": 417, "regime_count": 201}, "shadow_features": {"momentum_3m": -0.00039657757931478094, "momentum_5m": -0.0007069476885166177, "volatility_30m": 0.00027735175645710855, "volatility_5m": 0.00027533053536257085, "spread": 0.010000000000000009, "yes_bid_depth": 1479, "no_bid_depth": 8165, "depth_imbalance": -0.6932807963500622}, "micro_snapshot_count": 2, "micro_error": "Insufficient eligible pre-deadline snapshots"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
+{"event": "settlement", "ticker": "KXBTC15M-26DEC260800-00", "time": 1798290013.8196266, "result": "no", "pnl": -3.05, "balance": 1892.6999999999998}
