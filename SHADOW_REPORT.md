@@ -2,13 +2,13 @@
 
 Read-only forecasts; not used for paper trade selection.
 
-Paired settled markets: 457 / 1,000
+Paired settled markets: 458 / 1,000
 
 | Model | Brier | Log loss | Accuracy |
 |---|---:|---:|---:|
-| frozen | 0.17925 | 0.53521 | 71.55% |
-| market | 0.16433 | 0.48975 | 73.74% |
-| fixed | 0.16906 | 0.50360 | 74.18% |
-| adaptive | 0.16871 | 0.50261 | 74.18% |
+| frozen | 0.17888 | 0.53427 | 71.62% |
+| market | 0.16397 | 0.48875 | 73.80% |
+| fixed | 0.16870 | 0.50265 | 74.24% |
+| adaptive | 0.16835 | 0.50166 | 74.24% |
 
 No promotion based on this report alone.
