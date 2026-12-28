@@ -3,16 +3,16 @@
 **Simulated results only; no real orders.**
 
 - Starting bankroll: $2,000.00
-- Settled bankroll: $1,882.85
-- Net P&L: $-117.15
-- Settled trades: 194
-- Wins: 75
-- Fees on settled trades: $26.80
-- Settled predictions: 476
-- Directional accuracy: 72.27%
-- Model Brier: 0.17609
-- Market Brier: 0.16042
+- Settled bankroll: $1,884.45
+- Net P&L: $-115.55
+- Settled trades: 195
+- Wins: 76
+- Fees on settled trades: $26.90
+- Settled predictions: 477
+- Directional accuracy: 72.33%
+- Model Brier: 0.17574
+- Market Brier: 0.16016
 - Maximum settled drawdown: 7.16%
-- Pending predictions: 1
+- Pending predictions: 0
 
 [Raw event journal](paper_journal.jsonl)
