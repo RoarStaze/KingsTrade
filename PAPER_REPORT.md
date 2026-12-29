@@ -8,11 +8,11 @@
 - Settled trades: 207
 - Wins: 81
 - Fees on settled trades: $28.48
-- Settled predictions: 502
-- Directional accuracy: 72.11%
-- Model Brier: 0.17492
-- Market Brier: 0.16008
+- Settled predictions: 503
+- Directional accuracy: 72.17%
+- Model Brier: 0.17463
+- Market Brier: 0.15979
 - Maximum settled drawdown: 7.16%
-- Pending predictions: 1
+- Pending predictions: 0
 
 [Raw event journal](paper_journal.jsonl)
