@@ -243,3 +243,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M80: coherent three-state paired value](docs/research-m80.md)
 
 - [M81: conditional market-prior anchor](docs/research-m81.md)
+
+- [M82: fixed four-minute selected-intent attribution](docs/research-m82.md)
