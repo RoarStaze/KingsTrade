@@ -283,3 +283,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M100: fixed direct budget-scaled payoff](docs/research-m100.md)
 
 - [M101: fixed expanding-calendar transfer](docs/research-m101.md)
+
+- [M102: earlier auxiliary coefficient-prior adaptation](docs/research-m102.md)
