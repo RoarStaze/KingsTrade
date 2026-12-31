@@ -235,3 +235,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M76: frozen paired-entry cost stress](docs/research-m76.md)
 
 - [M77: causal expanding two-checkpoint comparison](docs/research-m77.md)
+
+- [M78: frozen eight-minute component replication](docs/research-m78.md)
