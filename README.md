@@ -251,3 +251,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M84: alternate earlier-only calibration calendar](docs/research-m84.md)
 
 - [M85: frozen corrected four-minute cost stress](docs/research-m85.md)
+
+- [M86: quote-aligned independent four-minute BTC reference](docs/research-m86.md)

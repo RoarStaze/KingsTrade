@@ -1,0 +1,11 @@
+# M86: quote-aligned independent four-minute BTC reference
+
+Economic objective: examine whether an independent BTC perpetual historical reference adds enough settlement information for four-minute value decisions in an existing longer-calendar quote archive. Use the fixed earlier M63 Sep 25–Oct 6, Oct 7–13, Oct 14–20 blocks, original M24/M28 target archives and existing M56 lagged quote method. The source is the historical BTC L2 objects in the [AWS open-data registry](https://registry.opendata.aws/aws-public-blockchain/); manifest pins each UTC hour, raw object identity and digest. Revalidate raw clocks and book levels offline. No exchange-service interaction or new settlement requests.
+
+Require 12 five-second as-of midpoint observations prior to each of opening minus two seconds, eight-minute decision minus 62 seconds and four-minute decision minus 62 seconds. Each source and recorder event precedes its cutoff with source age at most 30 seconds. The independent reference is aligned with the lagged quote feature time, not a fresh forecast against an alleged current ask. Add only two side-signed features: opening-relative log reference return divided by earlier spot minute-volatility times sqrt(5), and change from earlier aligned reference divided by same volatility times sqrt(4), clipped at ±8. Compare the original five quote inputs versus the augmented seven at four minutes using identical paired-in-time valid observations and worst future candle support. This is an independent perpetual price proxy, not verified official settlement reference, executable asks or actual fills.
+
+Fit only the earlier calendar and existing receipt purge, require 500 matched training markets across seven days and 200 across five days in each later block. Preserve fixed fee-inclusive joint/conditional safety, ten-contract cap and holding to settlement. Report economic and payoff error metrics, uncertainty, no-trade and coverage. Previously examined targets; no real order or promotion.
+
+```sh
+python king_independent_reference.py --rows /private/synchronized_rows.json --quotes /private/horizon_quotes.json --manifest /private/manifest.json --manifest-sha256 EXACT_SHA256 --output /private/new-report.json
+```
