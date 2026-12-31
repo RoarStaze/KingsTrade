@@ -19,10 +19,10 @@ SOURCE='https://registry.opendata.aws/aws-public-blockchain/'
 COLS=['market_id','timestamp','transaction_time','price','size','is_maker_ask','trade_type','id']
 FIELDS=('event_ms','source_us','price_int','size_int','sign')
 
-def load_context(p,sha,identity,identity_sha):
+def load_context(p,sha,identity,identity_sha,*,expected_days=DAYS):
     m=checked(p,sha);i=checked(identity,identity_sha)
     for v in (m,i):
-        if v['source']!=SOURCE or v['path']!=BASE or [r['day'] for r in v['results']]!=DAYS:
+        if v['source']!=SOURCE or v['path']!=BASE or [r['day'] for r in v['results']]!=list(expected_days):
             raise ValueError('Unexpected source identity or calendar')
     if m['columns']!=COLS or m['identity_pilot_sha']!='3bb7cb9740534cdf9467623651b622e4face3b25ca6d21c7d21964ab84a15720':
         raise ValueError('Unexpected source projection')
