@@ -239,3 +239,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M78: frozen eight-minute component replication](docs/research-m78.md)
 
 - [M79: lagged minute quote acquisition-conditioned proxy](docs/research-m79.md)
+
+- [M80: coherent three-state paired value](docs/research-m80.md)
