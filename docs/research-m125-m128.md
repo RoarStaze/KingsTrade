@@ -6,7 +6,7 @@ cost, rather than to optimize directional accuracy. Both sides remain eligible,
 and the settlement-holding paper ledger and no-trade benchmark are unchanged.
 Nothing here authorizes orders, live promotion, or claims of actual fills.
 
-## M125 and M126: preregistered August tests (collection underway)
+## M125 and M126: preregistered August tests (completed)
 
 Use the same explicit-symbol crossed BTC taker projection from the public AWS
 Hyperliquid analytics archive used by M119. Only the previously approved eight
@@ -27,9 +27,32 @@ Lighter feature grid. No new contract records are acquired.
 Retain fixed model regularization, both modeled fee cases, the all-inclusive
 $0.10 debit scenario, existing economic thresholds, support proxy, risk rule,
 and settlement hold. Report matched economic error, supported wins, net,
-drawdown, largest-win removal, and day sensitivity. August results are pending;
-the source grid has been tested for strict clock and source identity, not
-qualified as a profitable strategy.
+drawdown, largest-win removal, and day sensitivity. Source collection and both August tests are complete.
+The explicit-source grid validated all 550 projected source-hour reads (22 days,
+including overlapping warmup hours), 6,278,749 taker rows and 2,065/2,112
+fixed 480-second features. There were 2,035/2,082 usable explicit-source market
+observations, 1,890 inferred-source observations, and 1,844 intersecting
+markets across 21 dates. Daily evaluation used 1,190 across 14 qualified days;
+frozen transfer fit on 1,573 earlier July markets across 18 dates.
+
+Modeled settlement net after fees (support/wins/net):
+
+| Test / fee | Common | Inferred Lighter | Explicit Hyperliquid |
+|---|---:|---:|---:|
+| M125 daily / cent | 0/0 / $0 | 1/1 / +$0.08000 | 5/1 / -$0.35198 |
+| M125 daily / centicent | 2/0 / -$0.19330 | 23/17 / +$0.16510 | 43/29 / +$0.21320 |
+| M126 frozen / cent | 0/0 / $0 | 2/0 / -$0.19770 | 1/0 / -$0.09840 |
+| M126 frozen / centicent | 61/35 / +$0.14440 | 112/70 / +$0.53740 | 78/43 / -$0.38640 |
+
+The explicit daily direct result is small (+$0.0420 without its biggest
+win, -$0.1490 on worst leave-one-day-out), negative at the conservative fee
+route, and fails frozen horizon transfer. Neither source proves a reliable
+economic edge, and there is no live promotion.
+
+Source manifest SHA256
+`6cbc40d327bc6aff763b12ba3b50ef89e7e2b8b481b1d03f7c94f6d4e0fb0606`;
+private result SHA256
+`7e2d89e4fa8f8fc51331f4e6918377d8013fdf5cc20702216349916945f536ec`.
 
 Preregistration hashes: M125
 `5a5d8a0cb69c28108af09244777d561a99b56b5fd51f140e937bb01561870402`,
@@ -72,7 +95,7 @@ python king_dollar_ranking_audit.py --archive-root "$ARCHIVE" \
   --august-report "$M111_REPORT" --output "$PRIVATE_REPORT"
 ```
 
-## M128: opening-relative explicit price reference (July completed, August pending)
+## M128: opening-relative explicit price reference (July and August completed)
 
 Predeclare a single new signed feature: log ratio of the arithmetic mean BTC
 taker prices from twelve five-second as-of samples ending at the decision
@@ -95,8 +118,25 @@ net after fees:
 
 The centicent common result becomes -$0.02420 without its largest win; neither
 new feature model shows reliable profitability. Reject the July evidence as a
-promotion basis. The preregistered August 480-second matched comparison remains
-pending; do not change the method based on the July result.
+promotion basis. The preregistered August 480-second comparison used the same unmodified method.
+Complete reference evidence was present on 1,804/1,844 matched markets;
+1,163 were evaluated over 14 qualified days.
+
+| Fee case | Common (support/wins/net) | Explicit flow | + opening reference |
+|---|---:|---:|---:|
+| cent | 0/0 / $0 | 4/1 / -$0.25198 | 5/3 / +$0.00622 |
+| centicent | 2/0 / -$0.19330 | 39/24 / -$0.11410 | 71/48 / -$0.13960 |
+
+The opening challenger does not establish a reliable economic advantage:
+its six-tenths-of-a-cent conservative result becomes -$0.07558 without
+its largest win; the direct fee case loses money. Reject the candidate.
+The private per-day compact opening reference was independently checked
+against the full canonical extraction for all 22 source days.
+
+August reference SHA256
+`84edc8bb1271a198de510d219bdd1d9be431e06082db926055e770d3271a4380`;
+August report SHA256
+`398387dd6cc736e64c084b029c1fef3f9968f23c6d44892eb9868583894f8217`.
 
 Spec SHA256 `1f109473c0de3ba0f9549976c3615c6eb8024b1e5d6b225a2ffbe8d11a943186`.
 July feature SHA256 `9e2b94248f7be6b1392f0fe5df6b18a338bc69ab53ee1cfe063473f328076b90`;

@@ -89,3 +89,31 @@ python king_reverse_replication.py --archive-root "$ARCHIVE" \
  --input-manifest "$M112_INPUT_MANIFEST" --prior-report "$M118_REPORT" \
  --output "$PRIVATE_REPORT"
 ```
+
+## M131 matched directional diagnostic
+
+The reverse model also did not improve the direction estimate. Compare the
+raw fresh-market signed logit at the same target, using the same market and
+first-available-side orientation as the M129 unconditional diagnostic. No
+refitting or changes to the economic replay.
+
+| Matched cohort | Fresh-market accuracy / Brier | Reverse common | Reverse external |
+|---|---:|---:|---:|
+| July 240s (932) | 86.27% / .097562 | 85.30% / .101606 | 85.52% / .102323 |
+| August 480s (1228) | 75.65% / .168899 | 74.27% / .170803 | 74.76% / .171065 |
+
+The result is identical under the two modeled fee routes because the
+unconditional model excludes fee cost. These matched historical forecasts
+provide no evidence of accuracy or consistent economic improvement.
+The private directional report was reproduced byte for byte.
+
+Preregistration SHA256
+`574e8310f78dd807ac4bb3dea6fb785fe6cf590873fab39f1faa027054aaec5a`;
+report SHA256 `abdb16f422e0e010040860e06250ab19eb53f9fcd51d5535c4589a6cb6e1a89c`.
+
+```sh
+python king_reverse_directional_diagnostic.py --archive-root "$ARCHIVE" \
+ --july-source-grid-manifest "$JULY_MANIFEST" --july-lighter-features "$JULY_LIGHTER" \
+ --august-lighter-features "$AUGUST_LIGHTER" --prior-report "$M129_REPORT" \
+ --output "$PRIVATE_REPORT"
+```
