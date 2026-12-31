@@ -285,3 +285,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M101: fixed expanding-calendar transfer](docs/research-m101.md)
 
 - [M102: earlier auxiliary coefficient-prior adaptation](docs/research-m102.md)
+
+- [M103: auxiliary-prior static calendar sensitivity](docs/research-m103.md)
