@@ -1,0 +1,7 @@
+# M59 — Matched-price control for the original signal
+
+Economic objective: distinguish potential added settlement value from the pattern of contract-price movement already reflected in the quote. Match original first-trigger observations to other nonselected markets, without replacement, within each original partition and UTC day. Keep side and remaining-minute horizon exact. Use fixed tolerances of five cents for midpoint, five cents for preceding-minute midpoint change, and two cents for spread. Choose minimum standardized squared distance, then temporal distance and ticker as deterministic tie breaks. These retrospective comparisons are observational, not causal.
+
+Pairing reads neither settlement outcomes nor post-trigger quotes. Once pairs are frozen, check original accounting and compare matched fee-inclusive hypothetical settlement returns and midpoint residuals. Measure subsequent midpoint repricing only on pairs with both subsequent quotes, keeping the full settlement denominator. Report match coverage, matching distance, paired exploratory day-block intervals, and abstention. No parameter tuning, strategy selection, actual fills, promotion, order access or new market collection. A matched subset is not the full selected population or independent validation data.
+
+Run with the same authorized private archived inputs and exact hash arguments as [M58](research-m58.md), replacing the module with `king_matched_attribution` and providing a new private output path. Do not commit inputs or results.
