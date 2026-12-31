@@ -219,3 +219,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M68: acquisition-conditioned economic value](docs/research-m68.md) (private offline empirical challenger).
 
 - [M69: frozen joint-value replication](docs/research-m69.md) (private offline empirical challenger).
+
+- [M70: multi-month joint-value generalization](docs/research-m70.md) (private offline empirical challenger).
