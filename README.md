@@ -189,3 +189,7 @@ See [M53 research notes](docs/research-m53.md) and [King market residual value r
 ## Historical first-opportunity attribution (milestone 54)
 
 See [M54 research notes](docs/research-m54.md). The matched 480s/240s comparison uses existing private July history to evaluate first eligible opportunities against fixed-checkpoint comparators with the original King paper rules; no new independent holdout, fills, or promotion.
+
+## Fixed 480s historical replication (milestone 55)
+
+See [M55 research notes](docs/research-m55.md). The M54 ridge candidate failed two later previously examined historical cohorts without retuning. No new independent holdout, actual fills or model promotion.
