@@ -16,6 +16,7 @@ from king_quote_calibration import (
 BLOCKS=(('2026-09-25','2026-10-07'),('2026-11-01','2026-11-08'),('2026-11-15','2026-11-22'))
 EARLIER_BLOCKS=(('2026-09-25','2026-10-07'),('2026-10-07','2026-10-14'),('2026-10-14','2026-10-21'))
 REPLICATION_BLOCKS=(('2026-10-21','2026-11-01'),)
+AUGUST_BLOCKS=(('2026-08-01','2026-08-31'),)
 LAG=62
 MAX_AGE=30
 
@@ -101,7 +102,7 @@ def positive_diagnostic(rs,predict):
         worst=summarize([r for r in records if r['worst'] is True]),missing=sum(r['best'] is None for r in records))
 
 def expected_hours(blocks=BLOCKS):
-    if blocks not in (BLOCKS,EARLIER_BLOCKS,REPLICATION_BLOCKS):raise ValueError('Unknown fixed calendar')
+    if blocks not in (BLOCKS,EARLIER_BLOCKS,REPLICATION_BLOCKS,AUGUST_BLOCKS):raise ValueError('Unknown fixed calendar')
     out=[]
     for a,b in blocks:
         h=stamp(a)-timedelta(hours=1);end=stamp(b)
