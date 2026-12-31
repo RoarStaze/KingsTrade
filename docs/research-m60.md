@@ -1,0 +1,7 @@
+# M60 — Recent settlement calibration residual
+
+Economic objective: test whether recently settled markets reveal persistent price-value miscalibration beyond the current quote path. The fixed challenger adds one signed mean residual (outcome minus the lagged eight-minute midpoint) from up to twelve distinct earlier rounds within four hours, requiring at least six. A prior market is eligible only strictly after its recorded settlement timestamp plus fifteen minutes; this is a conservative historical proxy, not verified receipt time. The original chronological partition and embargo exclusions remain unchanged. Each checkpoint uses the information that would have been available by that checkpoint, including sufficiently old prior outcomes, never its own label.
+
+Compare the original market midpoint and symmetric price-path offset to the augmented offset fitted only on the earlier training partition, with identical available observations and the existing fixed penalty. No threshold or parameter sweep. Report later quality, all four original reserve/quote-support scenarios, and abstention; no promotion, order access, or independent holdout claim. Historical indicative candle support is not liquidity or fill evidence.
+
+Run the module with the same authorized local archive inputs as [M56](research-m56.md) and a new private output path, replacing the module name with `king_recent_residual`. Do not commit private archives, reports, or weights.
