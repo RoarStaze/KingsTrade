@@ -257,3 +257,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M87: matched fresh-print versus lagged quote proxy](docs/research-m87.md)
 
 - [M88: frozen corrected four-minute quantity and fee sensitivity](docs/research-m88.md)
+
+- [M89: fixed fractional-quantity acquisition-conditioned research](docs/research-m89.md)
