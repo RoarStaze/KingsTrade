@@ -25,8 +25,8 @@ def validate_vector(v):
     if not isinstance(v,list) or len(v)!=6 or any(type(x) not in (int,float) or not math.isfinite(x) for x in v) or any(abs(x)>1 for x in v[3:]):raise ValueError('Invalid source feature vector')
     return v
 
-def validate_grid(d,day,sha):
-    if d['day']!=day or d['source_manifest_sha']!=sha or d['source_clock']!='block_time proxy not receipt' or d['checkpoint_seconds']!=240 or d['cutoff_lag_seconds']!=17:raise ValueError('Unexpected feature source identity or clock')
+def validate_grid(d,day,sha,*,checkpoint_seconds=240):
+    if d['day']!=day or d['source_manifest_sha']!=sha or d['source_clock']!='block_time proxy not receipt' or checkpoint_seconds not in (240,480) or d['checkpoint_seconds']!=checkpoint_seconds or d['cutoff_lag_seconds']!=17:raise ValueError('Unexpected feature source identity or clock')
     out={}
     for key,v in d['features'].items():
         t=float(key)
@@ -34,9 +34,9 @@ def validate_grid(d,day,sha):
         out[t]=validate_vector(v)
     return out
 
-def load_explicit(path,sha):
+def load_explicit(path,sha,*,expected_calendar=None,checkpoint_seconds=240):
     d=checked(path,sha)
-    if [v['day'] for v in d['days']]!=calendar():raise ValueError('Unexpected fixed source calendar')
+    if [v['day'] for v in d['days']]!=(calendar() if expected_calendar is None else list(expected_calendar)):raise ValueError('Unexpected fixed source calendar')
     out={};coverage=[]
     for row in d['days']:
         day=row['day'];ms=row['manifest_sha'];rs=row['report_sha'];fs=row['features_sha']
@@ -51,7 +51,7 @@ def load_explicit(path,sha):
             expected=f'{BASE}/date={h.date()}/node_fills_by_block-{h.hour:02d}.parquet'
             if v['object']!=expected or v['file']!=h.strftime('%Y-%m-%d-%H')+'.npz' or not v['etag'] or v['object_size']<=0 or not 0<v['valid']<=v['total'] or len(v['file_sha'])!=64 or len(v['projected_sha'])!=64:raise ValueError('Unverified source identity')
             valid+=v['valid'];count+=1
-        grid=validate_grid(f,day,ms)
+        grid=validate_grid(f,day,ms,checkpoint_seconds=checkpoint_seconds)
         clocks={datetime.fromisoformat(k).timestamp():v for k,v in r['coverage'].items()}
         if r['manifest_sha']!=ms or r['source_hours']!=count or r['valid_trades']!=valid or r['total']!=96 or set(clocks)!=times(day) or any(type(v) is not bool for v in clocks.values()) or {k for k,v in clocks.items() if v}!=set(grid) or r['matched']!=len(grid):raise ValueError('Feature readiness report mismatch')
         if set(out)&set(grid):raise ValueError('Duplicate source closes')
