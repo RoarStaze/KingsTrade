@@ -223,3 +223,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M70: multi-month joint-value generalization](docs/research-m70.md) (private offline empirical challenger).
 
 - [M71: causal weekly economic adaptation](docs/research-m71.md)
+
+- [M72: direct supported-payoff regression](docs/research-m72.md)
