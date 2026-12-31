@@ -197,3 +197,5 @@ See [M55 research notes](docs/research-m55.md). The M54 ridge candidate failed t
 ## Lagged all-minute quote-only calibration (milestone 56)
 
 See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical decision windows across 6,497 eligible markets; fixed price-only corrections found no positive estimated after-cost side quotes in validation or later observed cohorts. No policy selected or live changes.
+
+- [M58: first-trigger signal attribution](docs/research-m58.md) (private offline diagnostic only).
