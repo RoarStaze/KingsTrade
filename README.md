@@ -227,3 +227,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M72: direct supported-payoff regression](docs/research-m72.md)
 
 - [M73: common predecision dynamics](docs/research-m73.md)
+
+- [M74: nonlinear joint value](docs/research-m74.md)
