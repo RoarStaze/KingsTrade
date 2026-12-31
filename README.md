@@ -233,3 +233,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M75: two-checkpoint acquisition-conditioned value](docs/research-m75.md)
 
 - [M76: frozen paired-entry cost stress](docs/research-m76.md)
+
+- [M77: causal expanding two-checkpoint comparison](docs/research-m77.md)
