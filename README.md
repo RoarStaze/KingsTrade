@@ -271,3 +271,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M94: guarded offline prospective paper scoring](docs/research-m94.md)
 
 - [M95: independent lagged aggregate BTC context](docs/research-m95.md)
+
+- [M96: independent earlier BTC minute context](docs/research-m96.md)
