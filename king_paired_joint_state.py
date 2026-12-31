@@ -41,7 +41,7 @@ def predict(rows,m):
         r.append(dict(row,options=o))
     return r
 
-def run(root):
+def cohort_blocks(root):
     data=checked(root/'KalshiEdge_BTC_Horizons_Normalized_20260701_20260720.json',SOURCE_SHA)
     if data['policy']!='BTC_MATCHED_480_240_JULY_V1':raise ValueError('Unexpected policy')
     items=[parse(v) for day in data['days'].values() for v in day['data']]
@@ -56,6 +56,10 @@ def run(root):
         a,b=ts(lo),ts(hi);train=[p for p in matched if eligible(p,a)];target=[p for p in matched if a<=p[0]['close']<b]
         if len(train)<500 or days(train)<7 or len(target)<200 or days(target)<4:raise ValueError('Insufficient original fold coverage')
         blocks['expanding_'+lo]=(train,target)
+    return blocks
+
+def run(root):
+    blocks=cohort_blocks(root)
     out=dict(scope='Fixed joint-state model on reused paired historical print supports; no actual fills or independent holdout.',blocks={},no_trade=dict(pnl=0.,trades=0),authorizes_orders=False,authorizes_promotion=False)
     for k,(train,target) in blocks.items():
         m=[fit_fixed([p[i] for p in train]) for i in (0,1)];j=[fit_joint([p[i] for p in train]) for i in (0,1)]
