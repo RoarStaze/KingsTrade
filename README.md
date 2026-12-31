@@ -229,3 +229,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M73: common predecision dynamics](docs/research-m73.md)
 
 - [M74: nonlinear joint value](docs/research-m74.md)
+
+- [M75: two-checkpoint acquisition-conditioned value](docs/research-m75.md)
