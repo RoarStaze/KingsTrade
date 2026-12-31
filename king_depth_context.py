@@ -15,6 +15,7 @@ from king_quote_calibration import (
 
 BLOCKS=(('2026-09-25','2026-10-07'),('2026-11-01','2026-11-08'),('2026-11-15','2026-11-22'))
 EARLIER_BLOCKS=(('2026-09-25','2026-10-07'),('2026-10-07','2026-10-14'),('2026-10-14','2026-10-21'))
+REPLICATION_BLOCKS=(('2026-10-21','2026-11-01'),)
 LAG=62
 MAX_AGE=30
 
@@ -100,7 +101,7 @@ def positive_diagnostic(rs,predict):
         worst=summarize([r for r in records if r['worst'] is True]),missing=sum(r['best'] is None for r in records))
 
 def expected_hours(blocks=BLOCKS):
-    if blocks not in (BLOCKS,EARLIER_BLOCKS):raise ValueError('Unknown fixed calendar')
+    if blocks not in (BLOCKS,EARLIER_BLOCKS,REPLICATION_BLOCKS):raise ValueError('Unknown fixed calendar')
     out=[]
     for a,b in blocks:
         h=stamp(a)-timedelta(hours=1);end=stamp(b)
@@ -139,6 +140,7 @@ def load_books(manifest_path,sha,blocks=BLOCKS):
     return book_index(rows)
 
 def run(rows_path,quotes_path,manifest_path,sha,blocks=BLOCKS):
+    if blocks not in (BLOCKS,EARLIER_BLOCKS):raise ValueError('Replication calendar is not a fitting calendar')
     ix=load_books(manifest_path,sha,blocks)
     rows=checked(rows_path,ROWS_SHA);quotes=checked(quotes_path,QUOTES_SHA)
     if len(rows)!=6499 or len(quotes)!=6499 or len({r['ticker'] for r in rows})!=6499 or set(quotes)!={r['ticker'] for r in rows}:

@@ -207,3 +207,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M61: independent BTC perpetual context](docs/research-m61.md) (private offline empirical challenger).
 
 - [M62: timestamp-aligned independent BTC book pressure](docs/research-m62.md) (private offline empirical challenger).
+
+- [M64: frozen depth-pressure replication](docs/research-m64.md) (private offline empirical challenger).
