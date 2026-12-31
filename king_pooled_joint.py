@@ -43,7 +43,7 @@ def make_row(item,ev,lo,hi):
         if o:opts.append(dict(o,x=o['x'][:8],supported=supported(ev,side,o['price']),won=int((side=='yes')==bool(r['y']))))
     return dict(close=c.timestamp(),receipt=s.timestamp(),at=t.timestamp(),options=opts)
 
-def load_parts(root):
+def load_parts(root, *, row_builder=make_row):
     root=Path(root);parts=defaultdict(list);seen=set();closes=set();coverage={}
     for name,sha,lo,hi,count,part in SPECS:
         path=root/('KalshiEdge_BTC_'+name+'.json' if name.startswith('Horizons') else 'KalshiEdge_BTC480_'+name+'.json')
@@ -56,7 +56,7 @@ def load_parts(root):
                 if any(a['row'][k]!=b['row'][k] for k in ('close','receipt','ticker','y')):raise ValueError('Inconsistent paired record')
                 item=a
             r=item['row'];ev=item['evidence'] if 'evidence' in item else d['evidence'][r['ticker']]
-            x=make_row(item,ev,stamp(lo),stamp(hi))
+            x=row_builder(item,ev,stamp(lo),stamp(hi))
             if r['ticker'] in seen or x['close'] in closes:raise ValueError('Duplicate market across archives')
             seen.add(r['ticker']);closes.add(x['close'])
             if part=='train' and not train_eligible(datetime.fromtimestamp(x['close'],timezone.utc),datetime.fromtimestamp(x['receipt'],timezone.utc)):
