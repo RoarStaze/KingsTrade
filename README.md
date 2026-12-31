@@ -247,3 +247,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M82: fixed four-minute selected-intent attribution](docs/research-m82.md)
 
 - [M83: earlier-only four-minute conditional calibration](docs/research-m83.md)
+
+- [M84: alternate earlier-only calibration calendar](docs/research-m84.md)
