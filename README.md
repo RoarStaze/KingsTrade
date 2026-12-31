@@ -193,3 +193,7 @@ See [M54 research notes](docs/research-m54.md). The matched 480s/240s comparison
 ## Fixed 480s historical replication (milestone 55)
 
 See [M55 research notes](docs/research-m55.md). The M54 ridge candidate failed two later previously examined historical cohorts without retuning. No new independent holdout, actual fills or model promotion.
+
+## Lagged all-minute quote-only calibration (milestone 56)
+
+See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical decision windows across 6,497 eligible markets; fixed price-only corrections found no positive estimated after-cost side quotes in validation or later observed cohorts. No policy selected or live changes.
