@@ -38,8 +38,7 @@ def score_days(root):
         print(lo,len(tr),len(ta),flush=True)
     return out,pred
 
-def run(root):
-    out,pred=score_days(root)
+def summarize(out,pred):
     for k,rr in pred.items():
         r=replay(rr);t=metrics(tape(rr))
         if any(round(t[z],5)!=r[z] for z in ('intents','supported','wins','pnl','spent','expected')):raise ValueError('Tape mismatch')
@@ -47,6 +46,9 @@ def run(root):
     out['paired']=dict(base_vs_prior=paired(pred['base'],pred['prior']),pooled_vs_prior=paired(pred['pooled'],pred['prior']))
     print({k:{z:r[z] for z in ('intents','supported','wins','pnl','spent','drawdown','expected')} for k,r in out['results'].items()},out['concentration']['prior'],flush=True)
     return out
+def run(root):
+    return summarize(*score_days(root))
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--archive-root',required=True,type=Path);p.add_argument('--output',required=True,type=Path)

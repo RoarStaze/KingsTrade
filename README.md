@@ -289,3 +289,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M103: auxiliary-prior static calendar sensitivity](docs/research-m103.md)
 
 - [M104: fixed causal daily expanding transfer](docs/research-m104.md)
+
+- [M105: daily earlier out-of-fit conditional calibration](docs/research-m105.md)
