@@ -203,3 +203,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M59: matched-price control](docs/research-m59.md) (private offline observational diagnostic).
 
 - [M60: recent settlement residual](docs/research-m60.md) (private offline empirical challenger).
+
+- [M61: independent BTC perpetual context](docs/research-m61.md) (private offline empirical challenger).
