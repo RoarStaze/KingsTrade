@@ -277,3 +277,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M97: earlier-only conditional uncertainty haircut](docs/research-m97.md)
 
 - [M98: fixed earlier multi-horizon transfer](docs/research-m98.md)
+
+- [M99: frozen transfer payoff concentration](docs/research-m99.md)
