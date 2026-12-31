@@ -265,3 +265,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M91: ten-cent debit-cap concentration attribution](docs/research-m91.md)
 
 - [M92: earlier-only two-price-group correction](docs/research-m92.md)
+
+- [M93: frozen four-minute ten-cent paper-research candidate](docs/research-m93.md)

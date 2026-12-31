@@ -1,0 +1,60 @@
+{
+  "version": "KING240_DEBIT10_V1",
+  "private_lock_sha256": "c0234fe8987608c43fd285c98c438e59f0fbb6df34af6feb40465069e70ce8e6",
+  "source_sha256": "da042fe37c87478c21a41b1da56b436c429fc7bd3996d35679f875f76fc75fc7",
+  "original_report_sha256": "c06c341395edd6da2fc0b139358226ea679c7cb1d05ea7a365473b0861e24984",
+  "lock_builder_sha256": "1201b990a42a7d1af6b5158439b075fafa7283608ae5d025fbc165fb92142cf0",
+  "code_sha256": {
+    "king_adverse_value.py": "f9989f718570398f6d6a5f1f6d754dd83ae5c6994daed4aa09d58e4faaeccd0d",
+    "king_checkpoint_replay.py": "b7b62f7aba56084bfb5a9f10c24205b624f74aeaf1ddaa35c450cb02b131f1ea",
+    "king_corrected_size.py": "e674bb5d2b6ba5fbe346631c4c425bc932b0db8a3fb33845f9f5d0bc6dd0b1f2",
+    "king_debit_cap.py": "175204c4f92dbfd8f5a67e1fad8945a70658a31af74ee60bcf4f9ebf6e44696d",
+    "king_fresh_depth.py": "32d9e6a0067e4da3b2859c9749b09dd5c4ea58b6610c0d82bc42f0bea39efcdf",
+    "king_joint_depth.py": "852abe0a5b33d841b40caf09dedfc68329a7ffc4877beccc41ae3fca3b316677",
+    "king_paired_calibration.py": "057499acd20eeb3c350e45731fae54814a52a5690247b3b62d2fa8cc4146a6a0",
+    "king_paired_depth.py": "67ec37648a1abb9add9633a46a4bd91ac68ea979b54fc9349c98e815dbb01c22",
+    "king_paired_joint.py": "ee2bc7509d2ba615dee2c5e4c9928efb4f4560cb0a7920be25751f28ecd74f15",
+    "king_pooled_joint.py": "b98177b3b03e89c9d916f403117aac60580a9e5533a484040a257fbbba2f8f2d",
+    "king_size_aware.py": "9badcf591b3af360312511cf272fc3271b68cc10eb083accb92a666ff81ddd27",
+    "paper.py": "255cb4fc0ff85dc9d3ce0364a3f6d143f9a978e6c2083d2af397efd997397039"
+  },
+  "policy": {
+    "bankroll_cap": 0.02,
+    "cap_dollars": "0.10",
+    "conditional_margin": 0.05,
+    "hold_to_receipt": true,
+    "joint_margin": 0.05,
+    "kelly_fraction": 0.25,
+    "no_retry": true,
+    "price_reserve": 0.01,
+    "quantity_grid": "0.01",
+    "quantity_max": 10
+  },
+  "evaluation": {
+    "authorizes_orders": false,
+    "authorizes_promotion": false,
+    "close_end_exclusive": "2027-01-30",
+    "close_start_inclusive": "2027-01-25",
+    "comparison": [
+      "centicent:baseline",
+      "cent:baseline",
+      "cent:corrected_if_qualified",
+      "no_trade"
+    ],
+    "min_days": 5,
+    "min_matched_markets": 450,
+    "min_supported": 30,
+    "primary": "centicent:corrected",
+    "report_day_uncertainty": true,
+    "report_drawdown": true,
+    "report_fee_sensitivity": true,
+    "require_net_positive": true,
+    "require_source_authorization": true,
+    "score_not_before": "2027-02-01"
+  },
+  "fit_close_before": "2026-07-08",
+  "calibration_close_before": "2026-07-12",
+  "receipt_embargo_seconds": 1800,
+  "authorizes_orders": false,
+  "authorizes_promotion": false
+}
