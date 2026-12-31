@@ -213,3 +213,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M65: fresh-print-aligned independent depth](docs/research-m65.md) (private offline empirical challenger).
 
 - [M66: paired 480/240-second independent depth](docs/research-m66.md) (coverage-gated offline research).
+
+- [M67: opening-relative independent reference](docs/research-m67.md) (private offline empirical challenger).
