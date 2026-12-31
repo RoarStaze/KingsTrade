@@ -273,3 +273,5 @@ See [M56 research notes](docs/research-m56.md). 71,409 pre-protected historical 
 - [M95: independent lagged aggregate BTC context](docs/research-m95.md)
 
 - [M96: independent earlier BTC minute context](docs/research-m96.md)
+
+- [M97: earlier-only conditional uncertainty haircut](docs/research-m97.md)
