@@ -185,3 +185,7 @@ See [M52 research notes](docs/research-m52.md) and [King adverse selection value
 ## Market-implied value residual (milestone 53)
 
 See [M53 research notes](docs/research-m53.md) and [King market residual value research](https://github.com/RoarStaze/KingsTrade/actions/workflows/king-market-residual.yml). Archived experiment: run 47586760497. Historical research only; no live orders or automatic promotion.
+
+## Historical first-opportunity attribution (milestone 54)
+
+See [M54 research notes](docs/research-m54.md). The matched 480s/240s comparison uses existing private July history to evaluate first eligible opportunities against fixed-checkpoint comparators with the original King paper rules; no new independent holdout, fills, or promotion.
