@@ -42,20 +42,30 @@ def replay(pairs,probs,indices):
     """
     if indices not in MODES.values() or set(probs)!={'480','240'} or any(len(v)!=len(pairs) for v in probs.values()):
         raise ValueError('Unmatched checkpoint inputs')
+    return _replay(pairs,probs,indices,HORIZONS)
+
+
+def replay_single(rows,probs):
+    """Single 480-second archive, using exactly the M54 paper arithmetic."""
+    if len(rows)!=len(probs): raise ValueError('Unmatched 480-second inputs')
+    return _replay([(r,) for r in rows],{'480':probs},(0,),(480,))
+
+
+def _replay(pairs,probs,indices,horizons):
     bankroll=peak=2000.; dd=0.; intents=supported=wins=0
     expected=fees=spent=0.; daily=defaultdict(float); by_horizon=defaultdict(int)
     available=None; seen=set(); previous=None
     for j,pair in enumerate(pairs):
-        if len(pair)!=2: raise ValueError('Missing checkpoint')
-        a,b=(p[0] for p in pair)
-        if a.ticker!=b.ticker or a.close!=b.close or a.receipt!=b.receipt or a.y!=b.y or a.ticker in seen or a.y not in (0,1) or not a.close<a.receipt or not a.checkpoint<b.checkpoint<a.close or (previous is not None and a.close<=previous):
+        if len(pair)!=len(horizons): raise ValueError('Missing checkpoint')
+        rows=[p[0] for p in pair]; a=rows[0]
+        if any(x.ticker!=a.ticker or x.close!=a.close or x.receipt!=a.receipt or x.y!=a.y for x in rows) or a.ticker in seen or a.y not in (0,1) or not a.close<a.receipt or any(x.checkpoint>=x.close for x in rows) or any(x.checkpoint>=y.checkpoint for x,y in zip(rows,rows[1:])) or (previous is not None and a.close<=previous):
             raise ValueError('Inconsistent or duplicate market')
-        if any((x.close-x.checkpoint).total_seconds()!=h for x,h in zip((a,b),HORIZONS)):
+        if any((x.close-x.checkpoint).total_seconds()!=h for x,h in zip(rows,horizons)):
             raise ValueError('Incorrect horizon')
         seen.add(a.ticker); previous=a.close
         for item in pair: validate_evidence(item[4])
         for i in indices:
-            row,_,_,_,ev=pair[i]; horizon=str(HORIZONS[i]); prob=float(probs[horizon][j])
+            row,_,_,_,ev=pair[i]; horizon=str(horizons[i]); prob=float(probs[horizon][j])
             if not math.isfinite(prob) or not 0<=prob<=1: raise ValueError('Invalid forecast')
             if available is not None and row.checkpoint<=available: continue
             quotes={side:(float(ev['last'][side]),10) if side in ev['last'] else (1.,0) for side in ('yes','no')}
