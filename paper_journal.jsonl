@@ -1368,3 +1368,4 @@
 {"event": "error", "stage": "market", "error": "HTTP Error 429: Too Many Requests"}
 {"event": "settlement", "ticker": "KXBTC15M-27JAN010930-30", "time": 1798813820.759926, "result": "no", "pnl": 0.0, "balance": 1850.2199999999998}
 {"event": "summary", "mode": "paper", "starting_balance": 2000, "balance": 1850.2199999999998, "net_pnl": -149.7800000000002, "trades": 231, "wins": 84, "settled_predictions": 569, "unsettled": [], "max_settled_drawdown": 0.08048981701438251, "model_brier": 0.17291469929860132, "market_brier": 0.15677388356766264, "model_sha256": "557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81"}
+{"event": "start", "time": 1798838182.0179315, "model_sha256": "557d741121e56525058d0b7234d9e1dfebf2f304c4da3a0faec65ab4b5285b81", "training_cutoff": 1795010404.610384, "balance": 1850.2199999999998, "mode": "paper", "fee_multiplier": 1, "cap": 10}
